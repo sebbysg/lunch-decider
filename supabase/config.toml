@@ -1,0 +1,4 @@
+project_id = "lunch-decider"
+
+[functions.nea-sync]
+verify_jwt = false

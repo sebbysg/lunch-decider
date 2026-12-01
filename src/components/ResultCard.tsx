@@ -1,0 +1,51 @@
+import { MapPin } from 'lucide-react';
+import type { SeedPlace } from '../lib/seedPlaces';
+import { isHalal } from '../lib/filters';
+import { useNeaClosures, namesMatch, type NeaClosure } from '../lib/neaClosures';
+
+function nextCleaning(place: SeedPlace, closures: NeaClosure[]): NeaClosure | null {
+  if (place.kind !== 'hawker_centre') return null;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
+  return (
+    closures
+      .filter((c) => namesMatch(place.name, c.name) && c.end_date >= today)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date))[0] ?? null
+  );
+}
+
+export default function ResultCard({ place }: { place: SeedPlace }) {
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
+  const { closures } = useNeaClosures();
+  const cleaning = nextCleaning(place, closures);
+  return (
+    <div className="card p-5 border-2 border-brand-600 mt-5" role="status" aria-live="polite">
+      <p className="text-sm font-medium text-brand-700 dark:text-brand-300 mb-1">Today's pick</p>
+      <h2 className="text-xl font-bold">{place.name}</h2>
+      <p className="text-stone-600 dark:text-stone-400 text-[15px] mt-1">{[place.cuisine, place.zone].filter(Boolean).join(' · ')}</p>
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        <span className="pill bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200">{'$'.repeat(place.priceBand)}</span>
+        {isHalal(place) && <span className="pill bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Halal</span>}
+        {place.vegetarian === 'vegetarian_only' && <span className="pill bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-200">Vegetarian only</span>}
+        {place.vegetarian === 'has_vegetarian' && <span className="pill bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">Has vegetarian</span>}
+        {place.access !== 'public' && <span className="pill bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200">Register at entrance</span>}
+      </div>
+      {place.address && (
+        <p className="text-sm text-stone-600 dark:text-stone-400 mt-2 flex items-start gap-1.5">
+          <MapPin className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" /> {place.address}
+        </p>
+      )}
+      {place.walkMin !== null && <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">About {place.walkMin} min walk</p>}
+      {place.statusNote && <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">{place.statusNote}</p>}
+      {cleaning && (
+        <p className="text-sm text-amber-700 dark:text-amber-400 mt-1" role="status">
+          NEA cleaning {cleaning.start_date === cleaning.end_date ? 'on' : 'from'} {cleaning.start_date}
+          {cleaning.start_date !== cleaning.end_date ? ` to ${cleaning.end_date}` : ''}
+          {cleaning.remarks && cleaning.remarks.toLowerCase() !== 'nil' ? ` — ${cleaning.remarks}` : ''}
+        </p>
+      )}
+      <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full mt-4">
+        Open in Google Maps
+      </a>
+    </div>
+  );
+}
