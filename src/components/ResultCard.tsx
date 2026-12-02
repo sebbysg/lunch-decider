@@ -1,22 +1,11 @@
 import { MapPin } from 'lucide-react';
 import type { SeedPlace } from '../lib/seedPlaces';
-import { isHalal } from '../lib/filters';
-import { useNeaClosures, namesMatch, type NeaClosure } from '../lib/neaClosures';
+import { hasHalalOption } from '../lib/filters';
+import { nextCleaning, type NeaClosure } from '../lib/neaClosures';
 
-function nextCleaning(place: SeedPlace, closures: NeaClosure[]): NeaClosure | null {
-  if (place.kind !== 'hawker_centre') return null;
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
-  return (
-    closures
-      .filter((c) => namesMatch(place.name, c.name) && c.end_date >= today)
-      .sort((a, b) => a.start_date.localeCompare(b.start_date))[0] ?? null
-  );
-}
-
-export default function ResultCard({ place }: { place: SeedPlace }) {
+export default function ResultCard({ place, closures, today }: { place: SeedPlace; closures: NeaClosure[]; today: string }) {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
-  const { closures } = useNeaClosures();
-  const cleaning = nextCleaning(place, closures);
+  const cleaning = nextCleaning(place, closures, today);
   return (
     <div className="card p-5 border-2 border-brand-600 mt-5" role="status" aria-live="polite">
       <p className="text-sm font-medium text-brand-700 dark:text-brand-300 mb-1">Today's pick</p>
@@ -24,7 +13,11 @@ export default function ResultCard({ place }: { place: SeedPlace }) {
       <p className="text-stone-600 dark:text-stone-400 text-[15px] mt-1">{[place.cuisine, place.zone].filter(Boolean).join(' · ')}</p>
       <div className="flex flex-wrap gap-1.5 mt-2">
         <span className="pill bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200">{'$'.repeat(place.priceBand)}</span>
-        {isHalal(place) && <span className="pill bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Halal</span>}
+        {place.halal === 'certified' && <span className="pill bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Halal-certified</span>}
+        {place.halal === 'some_stalls_certified' && <span className="pill bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Some halal-certified stalls</span>}
+        {place.halal !== 'certified' && place.halal !== 'some_stalls_certified' && hasHalalOption(place) && (
+          <span className="pill bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Has halal stalls</span>
+        )}
         {place.vegetarian === 'vegetarian_only' && <span className="pill bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-200">Vegetarian only</span>}
         {place.vegetarian === 'has_vegetarian' && <span className="pill bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">Has vegetarian</span>}
         {place.access !== 'public' && <span className="pill bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200">Register at entrance</span>}

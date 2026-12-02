@@ -1,39 +1,39 @@
 import { useEffect, useState } from 'react';
-import { SEED_PLACES, type SeedPlace } from './seedPlaces';
+import type { SeedPlace } from './seedPlaces';
 
 export interface NeaClosure {
+  serial_no: string;
   name: string;
   start_date: string;
   end_date: string;
   remarks: string;
+  synced_at: string;
 }
 
-/** NEA names differ from our list ("Ghim Moh Road Blk 20" vs "Ghim Moh Market & Food Centre"), so compare on significant words only. */
-export function namesMatch(a: string, b: string): boolean {
-  const STOP = new Set(['market', 'food', 'centre', 'center', 'and', 'blk', 'block', 'hawker', 'sq', 'square', 'the']);
-  const words = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/&/g, ' and ')
-      .replace(/[^a-z0-9]+/g, ' ')
-      .split(' ')
-      .filter((w) => w && !STOP.has(w) && !/^\d+$/.test(w));
-  const wa = words(a);
-  const wb = words(b);
-  if (!wa.length || !wb.length) return false;
-  return wa.every((w) => wb.includes(w)) || wb.every((w) => wa.includes(w));
+/** A sync older than this means the schedule may be out of date. */
+export const STALE_AFTER_DAYS = 14;
+
+/** Today's date in Singapore as YYYY-MM-DD, comparable with the closure dates. */
+export function sgToday(now: Date = new Date()): string {
+  return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
 }
 
-export function useNeaClosures(): { closures: NeaClosure[]; loading: boolean; failed: boolean } {
-  const [closures, setClosures] = useState<NeaClosure[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+export interface NeaClosuresState {
+  closures: NeaClosure[];
+  loading: boolean;
+  failed: boolean;
+  /** When the schedule was last refreshed from data.gov.sg, or null if there are no rows. */
+  lastSynced: string | null;
+}
+
+export function useNeaClosures(): NeaClosuresState {
+  const [state, setState] = useState<NeaClosuresState>({ closures: [], loading: true, failed: false, lastSynced: null });
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/nea_closures?select=name,start_date,end_date,remarks&end_date=gte.${new Date().toISOString().slice(0, 10)}`;
+        const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/nea_closures?select=serial_no,name,start_date,end_date,remarks,synced_at&end_date=gte.${sgToday()}`;
         const res = await fetch(url, {
           headers: {
             apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
@@ -43,12 +43,12 @@ export function useNeaClosures(): { closures: NeaClosure[]; loading: boolean; fa
         if (!res.ok) throw new Error(`closure fetch failed (${res.status})`);
         const data = await res.json();
         if (!Array.isArray(data)) throw new Error('unexpected closure response');
-        if (!cancelled) setClosures(data as NeaClosure[]);
+        const closures = data as NeaClosure[];
+        const lastSynced = closures.reduce<string | null>((max, c) => (!max || c.synced_at > max ? c.synced_at : max), null);
+        if (!cancelled) setState({ closures, loading: false, failed: false, lastSynced });
       } catch (err) {
         console.error('nea closures load failed', err);
-        if (!cancelled) setFailed(true);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setState({ closures: [], loading: false, failed: true, lastSynced: null });
       }
     })();
     return () => {
@@ -56,18 +56,33 @@ export function useNeaClosures(): { closures: NeaClosure[]; loading: boolean; fa
     };
   }, []);
 
-  return { closures, loading, failed };
+  return state;
 }
 
+/** True when the schedule loaded but looks out of date (no future rows, or not synced recently). */
+export function isScheduleStale(state: NeaClosuresState, now: Date = new Date()): boolean {
+  if (state.loading || state.failed) return false;
+  if (!state.lastSynced) return true;
+  const ageMs = now.getTime() - new Date(state.lastSynced).getTime();
+  return ageMs > STALE_AFTER_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** Closures for a hawker centre, matched on NEA's serial number (never on name). */
+function closuresFor(place: SeedPlace, closures: NeaClosure[]): NeaClosure[] {
+  if (place.kind !== 'hawker_centre' || !place.neaSerialNo) return [];
+  return closures.filter((c) => c.serial_no === place.neaSerialNo);
+}
+
+/** The closure in effect on `today`, if any. */
 export function closureForPlace(place: SeedPlace, closures: NeaClosure[], today: string): NeaClosure | null {
-  if (place.kind !== 'hawker_centre') return null;
-  return (
-    closures.find(
-      (c) => namesMatch(place.name, c.name) && c.start_date <= today && today <= c.end_date
-    ) ?? null
-  );
+  return closuresFor(place, closures).find((c) => c.start_date <= today && today <= c.end_date) ?? null;
 }
 
-export function hawkerCount(): number {
-  return SEED_PLACES.filter((p) => p.kind === 'hawker_centre').length;
+/** The current or next upcoming closure, if any. */
+export function nextCleaning(place: SeedPlace, closures: NeaClosure[], today: string): NeaClosure | null {
+  return (
+    closuresFor(place, closures)
+      .filter((c) => c.end_date >= today)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date))[0] ?? null
+  );
 }

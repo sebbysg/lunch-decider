@@ -12,9 +12,17 @@ export interface Criteria {
 
 export const defaultCriteria: Criteria = { halal: false, vegetarian: false, budget: false, distance: 'any' };
 
-export function isHalal(place: SeedPlace): boolean {
-  const note = place.halalNote.toLowerCase();
-  return note.includes('certified') && !note.includes('not certified');
+/** True only when the whole place is halal-certified. */
+export function isHalalCertified(place: SeedPlace): boolean {
+  return place.halal === 'certified';
+}
+
+/**
+ * Passes the "Halal options" filter: certified places, food courts with certified stalls,
+ * and every hawker centre (owner's rule: hawker centres in Singapore all have halal options).
+ */
+export function hasHalalOption(place: SeedPlace): boolean {
+  return place.halal === 'certified' || place.halal === 'some_stalls_certified' || place.kind === 'hawker_centre';
 }
 
 export function quickestMinutes(place: SeedPlace): number | null {
@@ -25,7 +33,7 @@ export function quickestMinutes(place: SeedPlace): number | null {
 export function applyCriteria(places: SeedPlace[], c: Criteria, mode: WheelMode): SeedPlace[] {
   return places.filter((p) => {
     if (mode === 'coffee' ? p.kind !== 'cafe' : p.kind === 'cafe') return false;
-    if (c.halal && !isHalal(p)) return false;
+    if (c.halal && !hasHalalOption(p)) return false;
     if (c.vegetarian && p.vegetarian === 'none') return false;
     if (c.budget && p.priceBand !== 1) return false;
     if (c.distance === 'walk10' && (p.walkMin === null || p.walkMin > 10)) return false;
