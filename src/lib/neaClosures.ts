@@ -18,6 +18,25 @@ export function sgToday(now: Date = new Date()): string {
   return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-08" -> "8 Dec 2026". Parsed by hand so the date can't shift with the phone's time zone. */
+export function formatDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+/** "8 Dec 2026", or "8 to 9 Dec 2026" / "30 Dec 2026 to 2 Jan 2027" for a range. */
+export function formatDateRange(start: string, end: string): string {
+  if (start === end) return formatDate(start);
+  const [sd, sm, sy] = formatDate(start).split(' ');
+  const [, em, ey] = formatDate(end).split(' ');
+  if (sy === ey && sm === em) return `${sd} to ${formatDate(end)}`;
+  if (sy === ey) return `${sd} ${sm} to ${formatDate(end)}`;
+  return `${formatDate(start)} to ${formatDate(end)}`;
+}
+
 export interface NeaClosuresState {
   closures: NeaClosure[];
   loading: boolean;

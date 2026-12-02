@@ -6,6 +6,12 @@ const COLORS = ['#fcd34d', '#fdba74', '#fda4af', '#bef264', '#fde047', '#fb923c'
 /** "I'm rich" palette: alternating golds and diamond whites/ice blues. */
 const RICH_COLORS = ['#f5d06f', '#e8eef7', '#d4a017', '#cfefff', '#fbe7a1', '#f8fbff', '#c9a227', '#dff4ff'];
 const SPIN_MS = 4000;
+/**
+ * Above this many wedges the labels are too narrow to read and pile up near the centre
+ * (at 25 wedges each is 14.4°, about 3.8 units wide where labels start, vs a 3.1-unit font).
+ * The full list is always available below the Spin button instead.
+ */
+export const MAX_LABELLED = 24;
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -43,6 +49,8 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
 
   const n = options.length;
   const seg = 360 / n;
+  const showLabels = n <= MAX_LABELLED;
+  const sorted = [...options].sort((a, b) => a.name.localeCompare(b.name));
 
   function spin() {
     if (spinning || n === 0 || blockedLabel) return;
@@ -100,22 +108,24 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
                     ) : (
                       <path d={wedge(50, 50, 50, a0, a1)} fill={palette[i % palette.length]} stroke={rich ? '#b8860b' : '#fff'} strokeWidth="0.4" />
                     )}
-                    <text
-                      transform={`rotate(${flip ? mid + 90 : mid - 90} ${anchor.x.toFixed(2)} ${anchor.y.toFixed(2)})`}
-                      x={anchor.x.toFixed(2)}
-                      y={anchor.y.toFixed(2)}
-                      textAnchor={flip ? 'end' : 'start'}
-                      dominantBaseline="middle"
-                      fontSize="3.1"
-                      fontWeight="600"
-                      fill="#44403c"
-                      style={{ paintOrder: 'stroke' }}
-                      stroke="#fff"
-                      strokeWidth="0.35"
-                      className="dark:[paint-order:stroke] dark:[stroke:#1c1917]"
-                    >
-                      {label}
-                    </text>
+                    {showLabels && (
+                      <text
+                        transform={`rotate(${flip ? mid + 90 : mid - 90} ${anchor.x.toFixed(2)} ${anchor.y.toFixed(2)})`}
+                        x={anchor.x.toFixed(2)}
+                        y={anchor.y.toFixed(2)}
+                        textAnchor={flip ? 'end' : 'start'}
+                        dominantBaseline="middle"
+                        fontSize="3.1"
+                        fontWeight="600"
+                        fill="#44403c"
+                        style={{ paintOrder: 'stroke' }}
+                        stroke="#fff"
+                        strokeWidth="0.35"
+                        className="dark:[paint-order:stroke] dark:[stroke:#1c1917]"
+                      >
+                        {label}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -140,6 +150,21 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
         <RotateCw className={`w-5 h-5${spinning ? ' animate-spin' : ''}`} aria-hidden="true" />
         {spinning ? 'Spinning…' : blockedLabel ?? 'Spin the wheel'}
       </button>
+      {n > 0 && (
+        <details className="wheel-list mt-3 text-[15px]">
+          <summary className="cursor-pointer min-h-[44px] flex items-center justify-center gap-1 text-stone-700 dark:text-stone-300 underline underline-offset-4">
+            {showLabels ? `List the ${n === 1 ? 'place' : `${n} places`} on this wheel` : `Show the ${n} places on this wheel`}
+          </summary>
+          <ul className="card mt-2 p-3 max-h-72 overflow-y-auto divide-y divide-stone-100 dark:divide-stone-700">
+            {sorted.map((p) => (
+              <li key={p.csvId} className="py-1.5">
+                <span className="font-medium">{p.name}</span>
+                {p.cuisine && <span className="text-stone-600 dark:text-stone-400"> · {p.cuisine}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
