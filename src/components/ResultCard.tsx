@@ -3,12 +3,24 @@ import type { SeedPlace } from '../lib/seedPlaces';
 import { hasHalalOption } from '../lib/filters';
 import { nextCleaning, type NeaClosure } from '../lib/neaClosures';
 
-export default function ResultCard({ place, closures, today }: { place: SeedPlace; closures: NeaClosure[]; today: string }) {
+export default function ResultCard({
+  place,
+  closures,
+  today,
+  rich = false,
+}: {
+  place: SeedPlace;
+  closures: NeaClosure[];
+  today: string;
+  rich?: boolean;
+}) {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
   const cleaning = nextCleaning(place, closures, today);
   return (
     <div className="card p-5 border-2 border-brand-600 mt-5" role="status" aria-live="polite">
-      <p className="text-sm font-medium text-brand-700 dark:text-brand-300 mb-1">Today's pick</p>
+      <p className={rich ? 'text-sm font-semibold rich-title mb-1' : 'text-sm font-medium text-brand-700 dark:text-brand-300 mb-1'}>
+        {rich ? "Today's indulgence" : "Today's pick"}
+      </p>
       <h2 className="text-xl font-bold">{place.name}</h2>
       <p className="text-stone-600 dark:text-stone-400 text-[15px] mt-1">{[place.cuisine, place.zone].filter(Boolean).join(' · ')}</p>
       <div className="flex flex-wrap gap-1.5 mt-2">

@@ -66,3 +66,113 @@
     @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   "I'm rich" mode: gold and diamonds. Applied when <html> has the `rich` class
+   (the `dark` class is also set, so these rules layer over the dark theme).
+   Decorative only: every state is also shown in text or with aria-pressed.
+   --------------------------------------------------------------------------- */
+.rich {
+  --gold-deep: #7a5a00;
+  --gold-dark: #b8860b;
+  --gold: #d4a017;
+  --gold-light: #f5d06f;
+  --gold-pale: #fff6d5;
+  --onyx: #120e05;
+  --onyx-soft: #1f1809;
+}
+
+.rich body {
+  background-color: var(--onyx);
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(245, 208, 111, 0.28), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(207, 239, 255, 0.10), transparent 45%),
+    repeating-linear-gradient(45deg, rgba(245, 208, 111, 0.05) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(-45deg, rgba(245, 208, 111, 0.05) 0 1px, transparent 1px 28px);
+  background-attachment: fixed;
+  color: #f7efd8;
+}
+
+.rich .card {
+  background: linear-gradient(160deg, var(--onyx-soft), var(--onyx));
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold-deep), 0 8px 30px rgba(245, 208, 111, 0.12);
+}
+
+.rich .border-brand-600 {
+  border-color: var(--gold-light);
+}
+
+.rich .text-brand-300,
+.rich .text-brand-700 {
+  color: var(--gold-light);
+}
+
+.rich .btn-primary {
+  color: #1a1405;
+  background-image: linear-gradient(110deg, var(--gold-dark) 0%, var(--gold-light) 30%, var(--gold-pale) 40%, var(--gold-light) 50%, var(--gold-dark) 100%);
+  background-size: 250% 100%;
+  animation: rich-shimmer 3.5s linear infinite;
+  box-shadow: 0 0 18px rgba(245, 208, 111, 0.35);
+}
+
+.rich .btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.rich .btn-secondary {
+  background: var(--onyx-soft);
+  color: var(--gold-light);
+  border-color: var(--gold);
+}
+
+.rich .mode-group {
+  background: var(--onyx-soft);
+  box-shadow: inset 0 0 0 1px var(--gold-deep);
+}
+
+.rich .mode-group [aria-pressed='true'] {
+  color: #1a1405;
+  background-image: linear-gradient(135deg, var(--gold-light), var(--gold-pale) 45%, var(--gold));
+}
+
+.rich [role='switch'][aria-checked='true'] {
+  background: var(--gold);
+}
+
+.rich-wheel {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-deep), 0 0 36px rgba(245, 208, 111, 0.45);
+}
+
+.rich-title {
+  background-image: linear-gradient(100deg, var(--gold-dark), var(--gold-light) 35%, var(--gold-pale) 50%, var(--gold-light) 65%, var(--gold-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.rich-icon {
+  color: #dff4ff;
+  filter: drop-shadow(0 0 6px rgba(223, 244, 255, 0.8));
+}
+
+.rich-sparkle {
+  color: var(--gold-light);
+  opacity: 0.25;
+  animation: rich-twinkle 2.6s ease-in-out infinite;
+}
+
+.rich-sparkle:nth-child(even) {
+  color: #dff4ff;
+}
+
+@keyframes rich-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+@keyframes rich-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.85) rotate(0deg); }
+  50% { opacity: 0.9; transform: scale(1.1) rotate(12deg); }
+}

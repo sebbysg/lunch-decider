@@ -102,3 +102,21 @@ describe('dates and staleness', () => {
     expect(isScheduleStale({ ...base, failed: true, lastSynced: null }, now)).toBe(false);
   });
 });
+
+describe("I'm rich mode", () => {
+  it('spins only restaurants', () => {
+    const rich = applyCriteria(SEED_PLACES, defaultCriteria, 'rich');
+    expect(rich.length).toBe(SEED_PLACES.filter((p) => p.kind === 'restaurant').length);
+    expect(rich.every((p) => p.kind === 'restaurant')).toBe(true);
+  });
+
+  it('ignores the budget filter', () => {
+    const withBudget = applyCriteria(SEED_PLACES, { ...defaultCriteria, budget: true }, 'rich');
+    expect(withBudget).toEqual(applyCriteria(SEED_PLACES, defaultCriteria, 'rich'));
+  });
+
+  it('still applies the halal filter', () => {
+    const rich = applyCriteria(SEED_PLACES, { ...defaultCriteria, halal: true }, 'rich');
+    expect(rich.every((p) => p.kind === 'restaurant' && hasHalalOption(p))).toBe(true);
+  });
+});
