@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SEED_PLACES, type SeedPlace } from './seedPlaces';
-import { applyCriteria, defaultCriteria, hasHalalOption } from './filters';
-import { closureForPlace, isScheduleStale, nextCleaning, sgToday, type NeaClosure } from './neaClosures';
+import { SEED_PLACES, type SeedPlace } from '@/lib/seedPlaces';
+import { applyCriteria, defaultCriteria, hasHalalOption } from '@/lib/filters';
+import { closureForPlace, formatDate, formatDateRange, isScheduleStale, nextCleaning, sgToday, type NeaClosure } from '@/lib/neaClosures';
 
 const byId = (id: string): SeedPlace => {
   const p = SEED_PLACES.find((x) => x.csvId === id);
@@ -122,15 +122,13 @@ describe("I'm rich mode", () => {
 });
 
 describe('readable dates', () => {
-  it('formats a single date', async () => {
-    const { formatDate } = await import('./neaClosures');
+  it('formats a single date', () => {
     expect(formatDate('2026-12-08')).toBe('8 Dec 2026');
     expect(formatDate('2027-01-01')).toBe('1 Jan 2027');
     expect(formatDate('not a date')).toBe('not a date');
   });
 
-  it('formats ranges compactly', async () => {
-    const { formatDateRange } = await import('./neaClosures');
+  it('formats ranges compactly', () => {
     expect(formatDateRange('2026-12-08', '2026-12-08')).toBe('8 Dec 2026');
     expect(formatDateRange('2026-12-08', '2026-12-09')).toBe('8 to 9 Dec 2026');
     expect(formatDateRange('2026-11-30', '2026-12-02')).toBe('30 Nov to 2 Dec 2026');

@@ -11,6 +11,7 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
 - **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The Spin button waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
+- **Wheel or scratch card**: pick by spinning the wheel or scratching a card (silver, or gold in I'm rich mode). Both pick fairly from the same filtered list; the card's place is chosen when it's dealt and revealed by scratching about half the panel or pressing Reveal. Changing a filter, mode or closure data deals a fresh card. The phone remembers the last choice.
 - **Price calculator** (calculator button in the header): type a menu price to see the 10% service charge, 9% GST (charged on price plus service charge, as in IRAS's worked example) and the total. Unticking service charge also unticks GST, because places without service charge must already include any GST in their menu prices; either box can still be changed by hand. Accepts a comma as the decimal point (`18,90`) for phones set to such locales.
 - **Result card** with cuisine, price band, dietary tags, address, walking time, opening notes and a Google Maps link.
 - **Accessibility**: results are announced to screen readers; the wheel's places can be listed in full below the Spin button (wedge labels are hidden above 24 places, where they'd overlap); dialogs use the native `<dialog>` for proper keyboard focus; filter hints are read with their switches; dates read as "8 Dec 2026"; 44px touch targets; light and dark themes; reduced motion respected.
@@ -67,16 +68,27 @@ src/
     Wheel.tsx             SVG spinning wheel and spin logic
     CriteriaSheet.tsx     Filter switches and distance selector
     ResultCard.tsx        The picked place, with tags and next NEA cleaning date
+    BillCalculator.tsx    Service charge and GST price calculator
+    ScratchCard.tsx       Scratch card alternative to the wheel (canvas coating, Reveal button)
+    PlacesList.tsx        Collapsible list of the places in play
   lib/
     seedPlaces.ts         Parses the place list CSV at build time
     filters.ts            Filter rules (halal, vegetarian, budget, distance)
     neaClosures.ts        Loads closures from Supabase and matches them to places
-    logic.test.ts         Unit tests for the above
+    bill.ts               Price calculator maths (whole cents)
+    pick.ts               Shared fair random pick; remembers wheel or card on the phone
+    logic.test.ts, bill.test.ts, pick.test.ts   Unit tests
     lunch-decider-seed-places_vD_20261202.csv   The researched place list
 supabase/
   functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
   migrations/             Database schema and permission changes
+public/
+  favicon.svg, icons/     Browser and home-screen icons
+  manifest.webmanifest    App manifest (name, colours, icons) for "Add to Home Screen"
+.bolt/                    Bolt's project notes and instructions; keep memory.md in step with the app
 ```
+
+All imports inside `src/` use the `@/` alias (`@/lib/filters`), as Bolt's project instructions ask.
 
 ## Place data
 
@@ -132,7 +144,7 @@ If you already set up a dashboard job for `nea-sync`, delete it so the sync does
 
 The migrations create `nea_closures` with row-level security and a public read-only policy. They also revoke browser access to tables and functions left over from an earlier groups-based design.
 
-Those legacy objects are not created by any migration in this repository, so the migrations apply cleanly only to the existing project, not to a fresh database.
+Those legacy objects are not created by any migration in this repository. Each statement that touches them first checks the object exists, so the migrations apply cleanly to a fresh database as well as to the existing project. `20261202090000_schedule_nea_sync.sql` needs Supabase's `pg_cron`, `pg_net` and Vault.
 
 ## Known limitations
 
@@ -142,4 +154,4 @@ Those legacy objects are not created by any migration in this repository, so the
 
 ## Privacy
 
-No sign-in, no accounts, no analytics. The only thing stored in the browser is the light or dark theme choice.
+No sign-in, no accounts, no analytics. The browser stores only two settings: the light or dark theme (only once someone taps the theme button; until then the app follows the phone's own setting) and whether to pick by wheel or scratch card.

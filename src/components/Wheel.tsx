@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import type { SeedPlace } from '../lib/seedPlaces';
+import type { SeedPlace } from '@/lib/seedPlaces';
+import { pickIndex } from '@/lib/pick';
+import PlacesList from '@/components/PlacesList';
 
 const COLORS = ['#fcd34d', '#fdba74', '#fda4af', '#bef264', '#fde047', '#fb923c', '#fbbf24', '#5eead4', '#fecdd3', '#fef08a'];
 /** "I'm rich" palette: alternating golds and diamond whites/ice blues. */
@@ -50,11 +52,10 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
   const n = options.length;
   const seg = 360 / n;
   const showLabels = n <= MAX_LABELLED;
-  const sorted = [...options].sort((a, b) => a.name.localeCompare(b.name));
 
   function spin() {
     if (spinning || n === 0 || blockedLabel) return;
-    const idx = Math.floor(Math.random() * n);
+    const idx = pickIndex(n);
     // Snapshot the winner now; the page locks the filters until the spin ends.
     const picked = options[idx];
     const current = ((rotation % 360) + 360) % 360;
@@ -150,21 +151,7 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
         <RotateCw className={`w-5 h-5${spinning ? ' animate-spin' : ''}`} aria-hidden="true" />
         {spinning ? 'Spinning…' : blockedLabel ?? 'Spin the wheel'}
       </button>
-      {n > 0 && (
-        <details className="wheel-list mt-3 text-[15px]">
-          <summary className="cursor-pointer min-h-[44px] flex items-center justify-center gap-1 text-stone-700 dark:text-stone-300 underline underline-offset-4">
-            {showLabels ? `List the ${n === 1 ? 'place' : `${n} places`} on this wheel` : `Show the ${n} places on this wheel`}
-          </summary>
-          <ul className="card mt-2 p-3 max-h-72 overflow-y-auto divide-y divide-stone-100 dark:divide-stone-700">
-            {sorted.map((p) => (
-              <li key={p.csvId} className="py-1.5">
-                <span className="font-medium">{p.name}</span>
-                {p.cuisine && <span className="text-stone-600 dark:text-stone-400"> · {p.cuisine}</span>}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <PlacesList options={options} verb={showLabels ? 'List' : 'Show'} />
     </div>
   );
 }

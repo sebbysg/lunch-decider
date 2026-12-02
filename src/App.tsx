@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Coffee, Gem, Info, Moon, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react';
-import { SEED_PLACES } from './lib/seedPlaces';
-import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from './lib/filters';
-import { useNeaClosures, closureForPlace, formatDateRange, isScheduleStale, nextCleaning, sgToday } from './lib/neaClosures';
-import type { SeedPlace } from './lib/seedPlaces';
-import Wheel from './components/Wheel';
-import CriteriaSheet from './components/CriteriaSheet';
-import ResultCard from './components/ResultCard';
-import BillCalculator from './components/BillCalculator';
+import { Coffee, Gem, Info, Moon, RotateCw, Sparkles, Sun, Ticket, UtensilsCrossed, X } from 'lucide-react';
+import { SEED_PLACES } from '@/lib/seedPlaces';
+import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from '@/lib/filters';
+import { useNeaClosures, closureForPlace, formatDateRange, isScheduleStale, nextCleaning, sgToday } from '@/lib/neaClosures';
+import type { SeedPlace } from '@/lib/seedPlaces';
+import Wheel from '@/components/Wheel';
+import CriteriaSheet from '@/components/CriteriaSheet';
+import ResultCard from '@/components/ResultCard';
+import BillCalculator from '@/components/BillCalculator';
+import ScratchCard from '@/components/ScratchCard';
+import { readPickMethod, savePickMethod, type PickMethod } from '@/lib/pick';
 
 export default function App() {
   const [criteria, setCriteria] = useState<Criteria>(defaultCriteria);
   const [mode, setMode] = useState<WheelMode>('lunch');
   const [result, setResult] = useState<typeof SEED_PLACES[number] | null>(null);
   const [spinning, setSpinning] = useState(false);
+  // Wheel or scratch card: remembered on this phone (see lib/pick.ts).
+  const [method, setMethod] = useState<PickMethod>(() => readPickMethod());
   const [announcement, setAnnouncement] = useState('');
   const nea = useNeaClosures();
   const { closures, loading: closuresLoading, failed: closuresFailed } = nea;
@@ -21,6 +25,26 @@ export default function App() {
   const today = sgToday();
   const rich = mode === 'rich';
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+
+  // Until someone taps the theme button, follow the phone's own light/dark setting, including
+  // when it changes while the page is open. A tapped choice is saved and wins from then on.
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const follow = (e: MediaQueryListEvent) => {
+      if (readSavedTheme() === null) setDark(e.matches);
+    };
+    media.addEventListener('change', follow);
+    return () => media.removeEventListener('change', follow);
+  }, []);
+
+  function chooseTheme(next: boolean) {
+    setDark(next);
+    try {
+      localStorage.setItem('theme', next ? 'dark' : 'light');
+    } catch {
+      // storage unavailable (private mode): the choice just won't persist
+    }
+  }
 
   // "I'm rich" always uses the dark base, then layers gold on top; the saved theme stays the user's own choice.
   useEffect(() => {
@@ -45,6 +69,12 @@ export default function App() {
     ];
     setAnnouncement('');
     window.setTimeout(() => setAnnouncement(parts.filter(Boolean).join(' ')), 100);
+  }
+
+  function chooseMethod(m: PickMethod) {
+    setMethod(m);
+    savePickMethod(m);
+    setResult(null);
   }
 
   function chooseMode(m: WheelMode) {
@@ -73,7 +103,7 @@ export default function App() {
           <div className="flex gap-1.5 shrink-0">
             <AboutButton />
             <BillCalculator />
-            <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} locked={rich} />
+            <ThemeToggle dark={dark} onToggle={() => chooseTheme(!dark)} locked={rich} />
           </div>
         </div>
         <p className="text-stone-600 dark:text-stone-400 text-[15px] mt-1">
@@ -84,7 +114,7 @@ export default function App() {
       </header>
 
       <fieldset disabled={spinning} className="mode-group min-w-0 flex gap-1 bg-stone-200 dark:bg-stone-800 rounded-xl p-1 disabled:opacity-60">
-        <legend className="sr-only">Wheel mode</legend>
+        <legend className="sr-only">Mode</legend>
         <ModeButton active={mode === 'lunch'} onClick={() => chooseMode('lunch')} icon={<UtensilsCrossed className="w-4 h-4" aria-hidden="true" />}>
           Lunch
         </ModeButton>
@@ -96,14 +126,34 @@ export default function App() {
         </ModeButton>
       </fieldset>
 
+      <fieldset disabled={spinning} className="mode-group min-w-0 flex gap-1 bg-stone-200 dark:bg-stone-800 rounded-xl p-1 mt-2 disabled:opacity-60">
+        <legend className="sr-only">Pick by</legend>
+        <ModeButton active={method === 'wheel'} onClick={() => chooseMethod('wheel')} icon={<RotateCw className="w-4 h-4" aria-hidden="true" />}>
+          Spin a wheel
+        </ModeButton>
+        <ModeButton active={method === 'card'} onClick={() => chooseMethod('card')} icon={<Ticket className="w-4 h-4" aria-hidden="true" />}>
+          Scratch a card
+        </ModeButton>
+      </fieldset>
+
       <div className="mt-5">
-        <Wheel
-          options={options}
-          onResult={handleResult}
-          onSpinningChange={setSpinning}
-          blockedLabel={closuresLoading ? 'Checking hawker closures…' : undefined}
-          rich={rich}
-        />
+        {method === 'wheel' ? (
+          <Wheel
+            options={options}
+            onResult={handleResult}
+            onSpinningChange={setSpinning}
+            blockedLabel={closuresLoading ? 'Checking hawker closures…' : undefined}
+            rich={rich}
+          />
+        ) : (
+          <ScratchCard
+            options={options}
+            onResult={handleResult}
+            onDeal={() => setResult(null)}
+            blockedLabel={closuresLoading ? 'Checking hawker closures…' : undefined}
+            rich={rich}
+          />
+        )}
       </div>
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -178,6 +228,14 @@ function AboutButton() {
             </p>
           </section>
           <section>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Wheel or scratch card</h3>
+            <p>
+              Pick by spinning the wheel or scratching a card. Both choose fairly from the same places; the card
+              just keeps you guessing until you scratch off the panel (or press Reveal). Changing a filter deals a
+              fresh card. Your phone remembers which one you used last.
+            </p>
+          </section>
+          <section>
             <h3 className="font-semibold text-stone-900 dark:text-stone-100">Filters</h3>
             <p>
               One person sets the group's filters before spinning: halal options (certified places, food courts with
@@ -204,8 +262,9 @@ function AboutButton() {
           <section>
             <h3 className="font-semibold text-stone-900 dark:text-stone-100">Privacy</h3>
             <p>
-              No sign-in, no accounts, nothing saved. Every visit starts fresh. Only the NEA cleaning
-              schedule is stored, and it's public data.
+              No sign-in, no accounts, nothing about you is collected. Your phone remembers only two settings:
+              light or dark theme (once you tap it) and wheel or scratch card. The NEA cleaning schedule is
+              public data.
             </p>
           </section>
         </div>
@@ -272,15 +331,16 @@ function RichSparkles() {
   );
 }
 
-function ThemeToggle({ dark, onToggle, locked }: { dark: boolean; onToggle: () => void; locked: boolean }) {
-  useEffect(() => {
-    try {
-      localStorage.setItem('theme', dark ? 'dark' : 'light');
-    } catch {
-      // storage unavailable (private mode) — theme just won't persist
-    }
-  }, [dark]);
+function readSavedTheme(): 'dark' | 'light' | null {
+  try {
+    const v = localStorage.getItem('theme');
+    return v === 'dark' || v === 'light' ? v : null;
+  } catch {
+    return null;
+  }
+}
 
+function ThemeToggle({ dark, onToggle, locked }: { dark: boolean; onToggle: () => void; locked: boolean }) {
   return (
     <button
       type="button"

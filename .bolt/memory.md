@@ -2,37 +2,36 @@
 
 ## Product intent & audience
 
-- Mobile-first web app for lunch groups to coordinate daily dining decisions
-- Core features: group coordination, preferences, dietary filters, travel limits, group invites
-- Starter dataset focused on NTU@one-north lunch venues (~98 researched places)
+- Mobile-first, single-page web app that picks where a lunch group eats around NTU@one-north, Singapore
+- No sign-in, no accounts, no groups, nothing saved about users (only two local settings: theme and wheel/card). One person sets the filters and picks for the group
+- 98 researched places from a versioned CSV; NEA hawker-centre cleaning closures from data.gov.sg
 
 ## Brand personality & voice
 
-- Helpful and practical; facilitates group consensus without friction
-- Explanations are direct, highlight what changed and any gotchas users should know
+- Helpful and practical; short, direct copy that says what changed and any gotchas
+- Singapore conventions: -ise spellings, S$, 24-hour time, dates written "8 Dec 2026"
 
 ## Visual design & UX direction
 
-- Mobile-first layout; production-quality, non-cookie-cutter aesthetic
-- Tailwind CSS for styling; Lucide React for all icons
-- Components organized under `src/components` (e.g., `PlacesView`)
-- Tab-based navigation (Places tab exists; likely Home/Groups tabs too)
-- Place selection uses a "wheel" UI (spinner-style random picker)
+- Single screen: header (About, price calculator, theme toggle), mode buttons, wheel, result card, filters
+- Three wheel modes: Lunch (everything except cafes), Coffee (cafes only), I'm rich (restaurants only, gold-and-diamond theme, budget filter off)
+- Two ways to pick: spin the wheel or scratch a card (canvas coating, Reveal button as the accessible alternative). Both use `pickIndex` from `src/lib/pick.ts`; the last choice is remembered in localStorage (`pickMethod`)
+- Tailwind CSS for styling; Lucide React for all icons; brand green #277a54
+- Accessibility is a requirement: 44px touch targets, native `<dialog>` for dialogs, results announced via an always-present live region, wheel options listable below the Spin button, reduced motion respected, colour never the only signal
 
 ## Decisions, constraints & rationale
 
-- **Data model**: Places belong to a Group — no global place pool; starter places are imported per-group via an "Add starter places" button
-- **Starter import**: CSV file is parsed at build time (not runtime fetch) to guarantee all rows load exactly as researched with zero transcription errors
-- **CSV schema**: name, zone, travel minutes, vegetarian level, halal notes, source links, opening notes, address, cuisine notes
-- **No groups exist at seed time** — import is triggered on first group creation/usage, scoped to groups whose starting point is NTU@one-north
-- **Vegetarian filter (relaxed)**: Changed from strict "vegetarian friendly" (only confirmed veg places, ~10 of 98) to permissive "vegetarian options" — excludes only places explicitly marked as having no vegetarian food; unknown/un documented places remain eligible (~96 of 98). On-screen description reads "Only excludes places with no vegetarian food"
-- **Tech constraints**: No extra UI/icon packages beyond Tailwind + Lucide React; use `@/` path alias for all imports
-- Build and typecheck must pass after changes
+- **Place data**: `src/lib/lunch-decider-seed-places_vD_20261202.csv`, bundled at build time with `?raw` so rows load exactly as researched. New versions get the next letter and date (vE_YYYYMMDD); never edit rows by retyping them into code
+- **Halal filter**: includes `halal` = certified or some_stalls_certified, plus every hawker centre (owner's rule: all hawker centres have halal options). Tags distinguish "Halal-certified", "Some halal-certified stalls" and "Has halal stalls"
+- **Vegetarian filter (relaxed)**: excludes only places marked `none`; unknown places stay eligible
+- **Budget filter**: price band 1 (hawker centres, food courts, canteens, some restaurants and cafes); ignored in I'm rich mode
+- **NEA closures**: matched to hawker centres by `nea_serial_no`, never by name. Synced daily by the `nea-sync` edge function (pg_cron, secrets in Supabase Vault). Spin waits until closures load
+- **Price calculator**: 10% service charge, then 9% GST on price plus service charge (IRAS). Unticking service charge also unticks GST, because menu prices then already include any GST
+- **Database**: only `nea_closures` is used (read-only for anon). Legacy group tables/functions remain but are closed to browser roles; do not reintroduce them
+- **Imports**: use the `@/` alias for all src imports
+- **Checks**: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` must pass after changes
 
 ## Open questions & assumptions
 
-- Database implementation details (SQLite? IndexedDB? backend?) not yet confirmed
-- Whether groups support multiple starting points beyond NTU@one-north
-- How dietary filters and travel limits map onto place fields at runtime
-- Whether the starter CSV is the canonical dataset or will expand to other zones
-- Whether other dietary filters (e.g., halal) should follow the same permissive pattern as vegetarian
+- Air-conditioned filter: proposed, on hold
+- Expanding beyond one-north (location picker, all hawker centres islandwide, OpenStreetMap places): proposed, not started

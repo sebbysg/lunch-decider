@@ -1,4 +1,4 @@
-import type { SeedPlace } from './seedPlaces';
+import type { SeedPlace } from '@/lib/seedPlaces';
 
 export type DistanceFilter = 'walk10' | 'ride20' | 'any';
 /** lunch: everything except cafes. coffee: cafes only. rich: restaurants only, budget filter ignored. */

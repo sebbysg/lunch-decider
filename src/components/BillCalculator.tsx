@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Calculator, X } from 'lucide-react';
-import { computeBill, formatSgd, parsePriceToCents } from '../lib/bill';
+import { computeBill, formatSgd, parsePriceToCents } from '@/lib/bill';
 
 /**
  * Header button that opens a small "what will I actually pay?" calculator.
