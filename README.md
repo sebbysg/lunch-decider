@@ -4,7 +4,7 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
 
 ## Features
 
-- **Two wheels**: **Lunch** spins every cooked-food place; **Coffee** spins only cafes and bakeries.
+- **Three wheels**: **Lunch** spins every cooked-food place; **Coffee** spins only cafes and bakeries; **I'm rich** spins only restaurants, ignores the budget filter, and switches the page to a gold-and-diamond theme.
 - **Filters** (set by one person for the group):
   - Halal options: halal-certified places, food courts with certified stalls, and all hawker centres
   - Vegetarian options (excludes only places known to have no vegetarian food)

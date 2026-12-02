@@ -11,11 +11,14 @@ export default function CriteriaSheet({
   criteria,
   onChange,
   disabled = false,
+  rich = false,
 }: {
   criteria: Criteria;
   onChange: (c: Criteria) => void;
   /** Locks every control, e.g. while the wheel is spinning. */
   disabled?: boolean;
+  /** In "I'm rich" mode the budget filter doesn't apply. */
+  rich?: boolean;
 }) {
   return (
     <section className="card p-4 mt-5" aria-label="Filters">
@@ -39,8 +42,9 @@ export default function CriteriaSheet({
           />
           <Row
             label="Budget-friendly"
-            hint="Hawker and food-court prices"
-            checked={criteria.budget}
+            hint={rich ? "Money is no object — budget filter is off while you're rich" : 'Hawker and food-court prices'}
+            checked={criteria.budget && !rich}
+            disabled={rich}
             onToggle={() => onChange({ ...criteria, budget: !criteria.budget })}
           />
         </ul>
@@ -69,7 +73,19 @@ export default function CriteriaSheet({
   );
 }
 
-function Row({ label, hint, checked, onToggle }: { label: string; hint: string; checked: boolean; onToggle: () => void }) {
+function Row({
+  label,
+  hint,
+  checked,
+  onToggle,
+  disabled = false,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+}) {
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
       <div>
@@ -82,10 +98,11 @@ function Row({ label, hint, checked, onToggle }: { label: string; hint: string; 
         aria-checked={checked}
         aria-label={label}
         onClick={onToggle}
+        disabled={disabled}
         className={
           checked
-            ? 'w-12 h-7 rounded-full bg-brand-600 relative shrink-0 transition-colors'
-            : 'w-12 h-7 rounded-full bg-stone-300 dark:bg-stone-600 relative shrink-0 transition-colors'
+            ? 'w-12 h-7 rounded-full bg-brand-600 relative shrink-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+            : 'w-12 h-7 rounded-full bg-stone-300 dark:bg-stone-600 relative shrink-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
         }
       >
         <span

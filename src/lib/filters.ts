@@ -1,7 +1,8 @@
 import type { SeedPlace } from './seedPlaces';
 
 export type DistanceFilter = 'walk10' | 'ride20' | 'any';
-export type WheelMode = 'lunch' | 'coffee';
+/** lunch: everything except cafes. coffee: cafes only. rich: restaurants only, budget filter ignored. */
+export type WheelMode = 'lunch' | 'coffee' | 'rich';
 
 export interface Criteria {
   halal: boolean;
@@ -32,10 +33,12 @@ export function quickestMinutes(place: SeedPlace): number | null {
 
 export function applyCriteria(places: SeedPlace[], c: Criteria, mode: WheelMode): SeedPlace[] {
   return places.filter((p) => {
-    if (mode === 'coffee' ? p.kind !== 'cafe' : p.kind === 'cafe') return false;
+    if (mode === 'coffee' && p.kind !== 'cafe') return false;
+    if (mode === 'rich' && p.kind !== 'restaurant') return false;
+    if (mode === 'lunch' && p.kind === 'cafe') return false;
     if (c.halal && !hasHalalOption(p)) return false;
     if (c.vegetarian && p.vegetarian === 'none') return false;
-    if (c.budget && p.priceBand !== 1) return false;
+    if (c.budget && mode !== 'rich' && p.priceBand !== 1) return false;
     if (c.distance === 'walk10' && (p.walkMin === null || p.walkMin > 10)) return false;
     if (c.distance === 'ride20') {
       const t = quickestMinutes(p);

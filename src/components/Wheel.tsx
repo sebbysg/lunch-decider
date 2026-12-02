@@ -3,6 +3,8 @@ import { RotateCw } from 'lucide-react';
 import type { SeedPlace } from '../lib/seedPlaces';
 
 const COLORS = ['#fcd34d', '#fdba74', '#fda4af', '#bef264', '#fde047', '#fb923c', '#fbbf24', '#5eead4', '#fecdd3', '#fef08a'];
+/** "I'm rich" palette: alternating golds and diamond whites/ice blues. */
+const RICH_COLORS = ['#f5d06f', '#e8eef7', '#d4a017', '#cfefff', '#fbe7a1', '#f8fbff', '#c9a227', '#dff4ff'];
 const SPIN_MS = 4000;
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
@@ -24,9 +26,12 @@ interface WheelProps {
   onSpinningChange?: (spinning: boolean) => void;
   /** When set, the Spin button is disabled and shows this text (e.g. while data loads). */
   blockedLabel?: string;
+  /** Gold-and-diamond styling for "I'm rich" mode. */
+  rich?: boolean;
 }
 
-export default function Wheel({ options, onResult, onSpinningChange, blockedLabel }: WheelProps) {
+export default function Wheel({ options, onResult, onSpinningChange, blockedLabel, rich = false }: WheelProps) {
+  const palette = rich ? RICH_COLORS : COLORS;
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const timer = useRef<number | null>(null);
@@ -70,7 +75,7 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
             Nothing matches these filters. Loosen one and try again.
           </div>
         ) : (
-          <div className="rounded-full border-8 border-white dark:border-stone-700 shadow-lg overflow-hidden">
+          <div className={rich ? 'rich-wheel rounded-full border-8 shadow-lg overflow-hidden' : 'rounded-full border-8 border-white dark:border-stone-700 shadow-lg overflow-hidden'}>
             <svg
               viewBox="0 0 100 100"
               className="block w-full h-auto"
@@ -91,9 +96,9 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
                   <g key={p.csvId}>
                     {n === 1 ? (
                       // An SVG arc whose start and end points coincide is not drawn, so a lone option is a full circle.
-                      <circle cx="50" cy="50" r="50" fill={COLORS[0]} />
+                      <circle cx="50" cy="50" r="50" fill={palette[0]} />
                     ) : (
-                      <path d={wedge(50, 50, 50, a0, a1)} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth="0.4" />
+                      <path d={wedge(50, 50, 50, a0, a1)} fill={palette[i % palette.length]} stroke={rich ? '#b8860b' : '#fff'} strokeWidth="0.4" />
                     )}
                     <text
                       transform={`rotate(${flip ? mid + 90 : mid - 90} ${anchor.x.toFixed(2)} ${anchor.y.toFixed(2)})`}
@@ -119,7 +124,7 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
         )}
         <div className="absolute left-1/2 -top-1.5 -translate-x-1/2 z-10" aria-hidden="true">
           <svg width="22" height="16" viewBox="0 0 22 16">
-            <path d="M0 0 H22 L11 16 Z" fill="#1c1917" />
+            <path d="M0 0 H22 L11 16 Z" fill={rich ? '#f5d06f' : '#1c1917'} stroke={rich ? '#7a5a00' : 'none'} />
           </svg>
         </div>
         {n > 0 && (
