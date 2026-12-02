@@ -80,7 +80,7 @@ supabase/
 
 ## Place data
 
-All places come from `src/lib/lunch-decider-seed-places_vD_20261202.csv` (98 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+All places come from `src/lib/lunch-decider-seed-places_vD_20261202.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
 
 Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, status_note, nea_serial_no, source_url`.
 
