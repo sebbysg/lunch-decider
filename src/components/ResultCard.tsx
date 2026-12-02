@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
-import type { SeedPlace } from '../lib/seedPlaces';
-import { hasHalalOption } from '../lib/filters';
-import { formatDateRange, nextCleaning, type NeaClosure } from '../lib/neaClosures';
+import type { SeedPlace } from '@/lib/seedPlaces';
+import { hasHalalOption } from '@/lib/filters';
+import { formatDateRange, nextCleaning, type NeaClosure } from '@/lib/neaClosures';
 
 export default function ResultCard({
   place,

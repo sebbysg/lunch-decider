@@ -15,9 +15,27 @@
 3. Security
    - Clears the last remaining privileged RPC surface reachable with the
      public key.
+
+4. Fresh databases
+   These objects come from an earlier design whose migrations are not in this
+   repository. Each statement below runs only if its object exists, so this
+   migration applies cleanly to a new database too. On the live database the
+   effect is unchanged.
 */
 
-REVOKE EXECUTE ON FUNCTION public.is_group_member(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.is_group_admin(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.place_group(uuid) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.round_group(uuid) FROM PUBLIC, anon, authenticated;
+DO $$
+DECLARE
+  f text;
+BEGIN
+  FOREACH f IN ARRAY ARRAY[
+    'public.is_group_member(uuid)',
+    'public.is_group_admin(uuid)',
+    'public.place_group(uuid)',
+    'public.round_group(uuid)'
+  ] LOOP
+    IF to_regprocedure(f) IS NOT NULL THEN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
+    END IF;
+  END LOOP;
+END
+$$;

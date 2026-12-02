@@ -67,16 +67,24 @@ src/
     Wheel.tsx             SVG spinning wheel and spin logic
     CriteriaSheet.tsx     Filter switches and distance selector
     ResultCard.tsx        The picked place, with tags and next NEA cleaning date
+    BillCalculator.tsx    Service charge and GST price calculator
   lib/
     seedPlaces.ts         Parses the place list CSV at build time
     filters.ts            Filter rules (halal, vegetarian, budget, distance)
     neaClosures.ts        Loads closures from Supabase and matches them to places
-    logic.test.ts         Unit tests for the above
+    bill.ts               Price calculator maths (whole cents)
+    logic.test.ts, bill.test.ts   Unit tests
     lunch-decider-seed-places_vD_20261202.csv   The researched place list
 supabase/
   functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
   migrations/             Database schema and permission changes
+public/
+  favicon.svg, icons/     Browser and home-screen icons
+  manifest.webmanifest    App manifest (name, colours, icons) for "Add to Home Screen"
+.bolt/                    Bolt's project notes and instructions; keep memory.md in step with the app
 ```
+
+All imports inside `src/` use the `@/` alias (`@/lib/filters`), as Bolt's project instructions ask.
 
 ## Place data
 
@@ -132,7 +140,7 @@ If you already set up a dashboard job for `nea-sync`, delete it so the sync does
 
 The migrations create `nea_closures` with row-level security and a public read-only policy. They also revoke browser access to tables and functions left over from an earlier groups-based design.
 
-Those legacy objects are not created by any migration in this repository, so the migrations apply cleanly only to the existing project, not to a fresh database.
+Those legacy objects are not created by any migration in this repository. Each statement that touches them first checks the object exists, so the migrations apply cleanly to a fresh database as well as to the existing project. `20261202090000_schedule_nea_sync.sql` needs Supabase's `pg_cron`, `pg_net` and Vault.
 
 ## Known limitations
 
@@ -142,4 +150,4 @@ Those legacy objects are not created by any migration in this repository, so the
 
 ## Privacy
 
-No sign-in, no accounts, no analytics. The only thing stored in the browser is the light or dark theme choice.
+No sign-in, no accounts, no analytics. The only thing stored in the browser is the light or dark theme, and only once someone taps the theme button; until then the app follows the phone's own setting.

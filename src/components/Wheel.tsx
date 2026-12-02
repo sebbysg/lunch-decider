@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import type { SeedPlace } from '../lib/seedPlaces';
+import type { SeedPlace } from '@/lib/seedPlaces';
 
 const COLORS = ['#fcd34d', '#fdba74', '#fda4af', '#bef264', '#fde047', '#fb923c', '#fbbf24', '#5eead4', '#fecdd3', '#fef08a'];
 /** "I'm rich" palette: alternating golds and diamond whites/ice blues. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeBill, formatSgd, parsePriceToCents } from './bill';
+import { computeBill, formatSgd, parsePriceToCents } from '@/lib/bill';
 
 const both = { serviceCharge: true, gst: true };
 

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Coffee, Gem, Info, Moon, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react';
-import { SEED_PLACES } from './lib/seedPlaces';
-import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from './lib/filters';
-import { useNeaClosures, closureForPlace, formatDateRange, isScheduleStale, nextCleaning, sgToday } from './lib/neaClosures';
-import type { SeedPlace } from './lib/seedPlaces';
-import Wheel from './components/Wheel';
-import CriteriaSheet from './components/CriteriaSheet';
-import ResultCard from './components/ResultCard';
-import BillCalculator from './components/BillCalculator';
+import { SEED_PLACES } from '@/lib/seedPlaces';
+import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from '@/lib/filters';
+import { useNeaClosures, closureForPlace, formatDateRange, isScheduleStale, nextCleaning, sgToday } from '@/lib/neaClosures';
+import type { SeedPlace } from '@/lib/seedPlaces';
+import Wheel from '@/components/Wheel';
+import CriteriaSheet from '@/components/CriteriaSheet';
+import ResultCard from '@/components/ResultCard';
+import BillCalculator from '@/components/BillCalculator';
 
 export default function App() {
   const [criteria, setCriteria] = useState<Criteria>(defaultCriteria);
@@ -21,6 +21,26 @@ export default function App() {
   const today = sgToday();
   const rich = mode === 'rich';
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+
+  // Until someone taps the theme button, follow the phone's own light/dark setting, including
+  // when it changes while the page is open. A tapped choice is saved and wins from then on.
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const follow = (e: MediaQueryListEvent) => {
+      if (readSavedTheme() === null) setDark(e.matches);
+    };
+    media.addEventListener('change', follow);
+    return () => media.removeEventListener('change', follow);
+  }, []);
+
+  function chooseTheme(next: boolean) {
+    setDark(next);
+    try {
+      localStorage.setItem('theme', next ? 'dark' : 'light');
+    } catch {
+      // storage unavailable (private mode): the choice just won't persist
+    }
+  }
 
   // "I'm rich" always uses the dark base, then layers gold on top; the saved theme stays the user's own choice.
   useEffect(() => {
@@ -73,7 +93,7 @@ export default function App() {
           <div className="flex gap-1.5 shrink-0">
             <AboutButton />
             <BillCalculator />
-            <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} locked={rich} />
+            <ThemeToggle dark={dark} onToggle={() => chooseTheme(!dark)} locked={rich} />
           </div>
         </div>
         <p className="text-stone-600 dark:text-stone-400 text-[15px] mt-1">
@@ -272,15 +292,16 @@ function RichSparkles() {
   );
 }
 
-function ThemeToggle({ dark, onToggle, locked }: { dark: boolean; onToggle: () => void; locked: boolean }) {
-  useEffect(() => {
-    try {
-      localStorage.setItem('theme', dark ? 'dark' : 'light');
-    } catch {
-      // storage unavailable (private mode) — theme just won't persist
-    }
-  }, [dark]);
+function readSavedTheme(): 'dark' | 'light' | null {
+  try {
+    const v = localStorage.getItem('theme');
+    return v === 'dark' || v === 'light' ? v : null;
+  } catch {
+    return null;
+  }
+}
 
+function ThemeToggle({ dark, onToggle, locked }: { dark: boolean; onToggle: () => void; locked: boolean }) {
   return (
     <button
       type="button"

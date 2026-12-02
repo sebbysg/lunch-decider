@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
-import type { Criteria, DistanceFilter } from '../lib/filters';
+import type { Criteria, DistanceFilter } from '@/lib/filters';
 
 const DISTANCES: { value: DistanceFilter; label: string }[] = [
   { value: 'walk10', label: 'Walk ≤ 10 min' },

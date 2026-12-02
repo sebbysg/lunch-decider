@@ -1,4 +1,4 @@
-import csvRaw from './lunch-decider-seed-places_vD_20261202.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vD_20261202.csv?raw';
 
 export type AccessLevel = 'public' | 'visitor_registration' | 'unknown';
 export type PlaceKind = 'hawker_centre' | 'food_court' | 'restaurant' | 'cafe' | 'mall' | 'canteen';

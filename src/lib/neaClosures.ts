@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { SeedPlace } from './seedPlaces';
+import type { SeedPlace } from '@/lib/seedPlaces';
 
 export interface NeaClosure {
   serial_no: string;
