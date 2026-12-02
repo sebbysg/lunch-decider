@@ -176,3 +176,11 @@
   0%, 100% { opacity: 0.15; transform: scale(0.85) rotate(0deg); }
   50% { opacity: 0.9; transform: scale(1.1) rotate(12deg); }
 }
+
+.rich dialog.card {
+  color: #f7efd8;
+}
+
+.rich dialog .accent-brand-600 {
+  accent-color: var(--gold);
+}
