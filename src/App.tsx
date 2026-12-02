@@ -6,6 +6,7 @@ import { useNeaClosures, closureForPlace, isScheduleStale, sgToday } from './lib
 import Wheel from './components/Wheel';
 import CriteriaSheet from './components/CriteriaSheet';
 import ResultCard from './components/ResultCard';
+import BillCalculator from './components/BillCalculator';
 
 export default function App() {
   const [criteria, setCriteria] = useState<Criteria>(defaultCriteria);
@@ -42,8 +43,8 @@ export default function App() {
     <div className="max-w-md mx-auto px-4 py-8 min-h-screen relative">
       {rich && <RichSparkles />}
       <header className="mb-5">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+        <div className="flex items-start justify-between gap-2">
+          <h1 className="text-xl min-[400px]:text-2xl font-bold flex items-center gap-1.5 min-w-0">
             {rich ? (
               <Gem className="w-6 h-6 rich-icon" aria-hidden="true" />
             ) : (
@@ -51,8 +52,9 @@ export default function App() {
             )}{' '}
             <span className={rich ? 'rich-title' : undefined}>Lunch Decider</span>
           </h1>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex gap-1.5 shrink-0">
             <AboutButton />
+            <BillCalculator />
             <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} locked={rich} />
           </div>
         </div>
@@ -172,6 +174,13 @@ function AboutButton() {
                   One person sets the group's filters before spinning: halal-certified places only, vegetarian
                   options, budget (hawker prices), and how far everyone is willing to go — walk 10 minutes,
                   ride 20, or anywhere.
+                </p>
+              </section>
+              <section>
+                <h3 className="font-semibold text-stone-900 dark:text-stone-100">Price calculator</h3>
+                <p>
+                  The calculator button works out what a restaurant meal really costs: 10% service charge, then 9% GST
+                  on the price plus service charge. Untick either if the place doesn't charge it.
                 </p>
               </section>
               <section>
