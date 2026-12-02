@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import type { SeedPlace } from '../lib/seedPlaces';
 
@@ -17,26 +17,46 @@ function wedge(cx: number, cy: number, r: number, a0: number, a1: number) {
   return `M ${cx} ${cy} L ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z`;
 }
 
-export default function Wheel({ options, onResult }: { options: SeedPlace[]; onResult: (place: SeedPlace) => void }) {
+interface WheelProps {
+  options: SeedPlace[];
+  onResult: (place: SeedPlace) => void;
+  /** Called when a spin starts and ends, so the page can lock the filters meanwhile. */
+  onSpinningChange?: (spinning: boolean) => void;
+  /** When set, the Spin button is disabled and shows this text (e.g. while data loads). */
+  blockedLabel?: string;
+}
+
+export default function Wheel({ options, onResult, onSpinningChange, blockedLabel }: WheelProps) {
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const timer = useRef<number | null>(null);
+
+  // Cancel a pending result if the wheel leaves the page mid-spin.
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }, []);
 
   const n = options.length;
   const seg = 360 / n;
 
   function spin() {
-    if (spinning || n === 0) return;
+    if (spinning || n === 0 || blockedLabel) return;
     const idx = Math.floor(Math.random() * n);
+    // Snapshot the winner now; the page locks the filters until the spin ends.
+    const picked = options[idx];
     const current = ((rotation % 360) + 360) % 360;
     const target = ((-((idx + 0.5) * seg)) % 360 + 360) % 360;
     const delta = (target - current + 360) % 360;
     setSpinning(true);
+    onSpinningChange?.(true);
     setRotation(rotation + 5 * 360 + delta);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.setTimeout(
+    timer.current = window.setTimeout(
       () => {
+        timer.current = null;
         setSpinning(false);
-        onResult(options[idx]);
+        onSpinningChange?.(false);
+        onResult(picked);
       },
       reduceMotion ? 250 : SPIN_MS + 150
     );
@@ -69,7 +89,12 @@ export default function Wheel({ options, onResult }: { options: SeedPlace[]; onR
                 const label = p.name.length > 16 ? `${p.name.slice(0, 15)}…` : p.name;
                 return (
                   <g key={p.csvId}>
-                    <path d={wedge(50, 50, 50, a0, a1)} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth="0.4" />
+                    {n === 1 ? (
+                      // An SVG arc whose start and end points coincide is not drawn, so a lone option is a full circle.
+                      <circle cx="50" cy="50" r="50" fill={COLORS[0]} />
+                    ) : (
+                      <path d={wedge(50, 50, 50, a0, a1)} fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth="0.4" />
+                    )}
                     <text
                       transform={`rotate(${flip ? mid + 90 : mid - 90} ${anchor.x.toFixed(2)} ${anchor.y.toFixed(2)})`}
                       x={anchor.x.toFixed(2)}
@@ -106,9 +131,9 @@ export default function Wheel({ options, onResult }: { options: SeedPlace[]; onR
           </div>
         )}
       </div>
-      <button onClick={spin} disabled={spinning || n === 0} className="btn-primary w-full mt-5">
+      <button type="button" onClick={spin} disabled={spinning || n === 0 || !!blockedLabel} className="btn-primary w-full mt-5">
         <RotateCw className={`w-5 h-5${spinning ? ' animate-spin' : ''}`} aria-hidden="true" />
-        {spinning ? 'Spinning…' : 'Spin the wheel'}
+        {spinning ? 'Spinning…' : blockedLabel ?? 'Spin the wheel'}
       </button>
     </div>
   );

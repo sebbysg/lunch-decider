@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Coffee, Info, Moon, Sun, UtensilsCrossed, X } from 'lucide-react';
 import { SEED_PLACES } from './lib/seedPlaces';
 import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from './lib/filters';
-import { useNeaClosures, closureForPlace, type NeaClosure } from './lib/neaClosures';
+import { useNeaClosures, closureForPlace, isScheduleStale, sgToday } from './lib/neaClosures';
 import Wheel from './components/Wheel';
 import CriteriaSheet from './components/CriteriaSheet';
 import ResultCard from './components/ResultCard';
@@ -11,12 +11,16 @@ export default function App() {
   const [criteria, setCriteria] = useState<Criteria>(defaultCriteria);
   const [mode, setMode] = useState<WheelMode>('lunch');
   const [result, setResult] = useState<typeof SEED_PLACES[number] | null>(null);
-  const { closures, loading: closuresLoading, failed: closuresFailed } = useNeaClosures();
+  const [spinning, setSpinning] = useState(false);
+  const nea = useNeaClosures();
+  const { closures, loading: closuresLoading, failed: closuresFailed } = nea;
+  const scheduleStale = isScheduleStale(nea);
+  const today = sgToday();
 
-  const options = useMemo(() => {
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
-    return applyCriteria(SEED_PLACES, criteria, mode).filter((p) => !closureForPlace(p, closures, today));
-  }, [criteria, mode, closures]);
+  const options = useMemo(
+    () => applyCriteria(SEED_PLACES, criteria, mode).filter((p) => !closureForPlace(p, closures, today)),
+    [criteria, mode, closures, today]
+  );
 
   return (
     <div className="max-w-md mx-auto px-4 py-8 min-h-screen">
@@ -35,7 +39,8 @@ export default function App() {
         </p>
       </header>
 
-      <div className="flex gap-1 bg-stone-200 dark:bg-stone-800 rounded-xl p-1" role="group" aria-label="Wheel mode">
+      <fieldset disabled={spinning} className="min-w-0 flex gap-1 bg-stone-200 dark:bg-stone-800 rounded-xl p-1 disabled:opacity-60">
+        <legend className="sr-only">Wheel mode</legend>
         <button
           type="button"
           onClick={() => { setMode('lunch'); setResult(null); }}
@@ -52,13 +57,18 @@ export default function App() {
         >
           <Coffee className="w-4 h-4" aria-hidden="true" /> Coffee
         </button>
-      </div>
+      </fieldset>
 
       <div className="mt-5">
-        <Wheel options={options} onResult={setResult} />
+        <Wheel
+          options={options}
+          onResult={setResult}
+          onSpinningChange={setSpinning}
+          blockedLabel={closuresLoading ? 'Checking hawker closures…' : undefined}
+        />
       </div>
 
-      {result && <ResultCard place={result} />}
+      {result && <ResultCard place={result} closures={closures} today={today} />}
 
       {closuresFailed && (
         <p className="text-sm text-amber-700 dark:text-amber-400 px-1 mt-3" role="status">
@@ -66,7 +76,13 @@ export default function App() {
         </p>
       )}
 
-      <CriteriaSheet criteria={criteria} onChange={(c) => { setCriteria(c); setResult(null); }} />
+      {scheduleStale && (
+        <p className="text-sm text-amber-700 dark:text-amber-400 px-1 mt-3" role="status">
+          The cleaning schedule hasn't been refreshed recently — a picked hawker centre may be closed. Check before you go.
+        </p>
+      )}
+
+      <CriteriaSheet criteria={criteria} disabled={spinning} onChange={(c) => { setCriteria(c); setResult(null); }} />
 
       <p className="text-xs text-stone-500 dark:text-stone-400 px-1 mt-6">
         Nothing is saved. Places researched from public listings around one-north; hours can change, check before you go.

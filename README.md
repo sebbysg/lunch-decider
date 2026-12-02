@@ -6,11 +6,11 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
 
 - **Two wheels**: **Lunch** spins every cooked-food place; **Coffee** spins only cafes and bakeries.
 - **Filters** (set by one person for the group):
-  - Halal options only
+  - Halal options: halal-certified places, plus food courts and hawker centres with certified stalls
   - Vegetarian options (excludes only places known to have no vegetarian food)
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
-- **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one.
+- **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The Spin button waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
 - **Result card** with cuisine, price band, dietary tags, address, walking time, opening notes and a Google Maps link.
 - **Light and dark themes**, a respected reduced-motion setting, and 44px touch targets.
 - **No accounts and nothing saved.** The only stored data is the public NEA schedule.
@@ -54,6 +54,7 @@ npm run dev
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | TypeScript check of `src/` |
 | `npm run lint` | ESLint over the project |
+| `npm test` | Unit tests (Vitest) for filters, closure matching and the sync merge step |
 
 ## Project structure
 
@@ -68,17 +69,18 @@ src/
     seedPlaces.ts         Parses the place list CSV at build time
     filters.ts            Filter rules (halal, vegetarian, budget, distance)
     neaClosures.ts        Loads closures from Supabase and matches them to places
-    lunch-decider-seed-places_vC_20261130.csv   The researched place list
+    logic.test.ts         Unit tests for the above
+    lunch-decider-seed-places_vD_20261202.csv   The researched place list
 supabase/
-  functions/nea-sync/     Edge function that refreshes the closure table
+  functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
   migrations/             Database schema and permission changes
 ```
 
 ## Place data
 
-All places come from `src/lib/lunch-decider-seed-places_vC_20261130.csv` (98 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+All places come from `src/lib/lunch-decider-seed-places_vD_20261202.csv` (98 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
 
-Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, walk_min, mrt_min, bus_min, drive_min, status_note, source_url`.
+Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, status_note, nea_serial_no, source_url`.
 
 | Column | Allowed values |
 | --- | --- |
@@ -86,6 +88,10 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 | `price_band` | `1` (budget), `2`, `3` |
 | `access` | `public`, `visitor_registration`, `unknown` |
 | `vegetarian` | `vegetarian_only`, `has_vegetarian`, `unknown`, `none` |
+| `halal` | `certified`, `some_stalls_certified`, `some_stalls_unverified`, `no`, `unknown` |
+| `nea_serial_no` | NEA's `serial_no` from the data.gov.sg closure dataset. Required for every `hawker_centre` row (a unit test checks this); blank for other kinds |
+
+The **Halal options** filter includes `certified` and `some_stalls_certified`. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
 To update the list, add a new file that follows the versioning pattern (`..._vD_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
 
@@ -93,7 +99,8 @@ To update the list, add a new file that follows the versioning pattern (`..._vD_
 
 1. The `nea-sync` edge function downloads the data.gov.sg CSV, turns each quarterly cleaning window and "other works" window into a row, upserts the rows into `public.nea_closures`, and deletes rows that are no longer published.
 2. The browser reads `nea_closures` through the Supabase REST API using the anon key, which has read-only access.
-3. On the client, hawker centres are matched to NEA entries by name.
+3. On the client, hawker centres are matched to NEA entries by `nea_serial_no`, never by name, so neighbouring blocks such as Redhill Lane Blk 79 and Blk 85 can't be confused.
+4. If a centre's quarterly cleaning and "other works" closure start on the same day, the sync merges them into one row so the upsert doesn't fail.
 
 The function only runs for a caller that presents the service-role key:
 
@@ -108,7 +115,16 @@ Deploy it with the Supabase CLI:
 supabase functions deploy nea-sync
 ```
 
-> **Scheduling:** this repository does not set up a schedule for `nea-sync`. Set one up (for example with pg_cron, or with a Supabase scheduled job), or the closure data goes stale.
+### Scheduling
+
+Migration `20261202090000_schedule_nea_sync.sql` schedules `nea-sync` daily at 02:17 Singapore time using pg_cron and pg_net. It reads the project URL and service-role key from Supabase Vault. Create these once in the SQL editor:
+
+```sql
+select vault.create_secret('https://<your-project-ref>.supabase.co', 'project_url');
+select vault.create_secret('<service-role-key>', 'nea_sync_service_key');
+```
+
+If you already set up a dashboard job for `nea-sync`, delete it so the sync doesn't run twice.
 
 ## Database
 
@@ -118,8 +134,8 @@ Those legacy objects are not created by any migration in this repository, so the
 
 ## Known limitations
 
-- Hawker centres are matched to NEA closures by name, which can confuse centres with similar names (for example the two Redhill Lane blocks).
-- The halal filter is based on free-text notes; venues where only some stalls are certified are included.
+- Halal status is from desk research. Places marked `some_stalls_unverified` (Holland Drive and ABC Brickworks) need checking before they can join the filter.
+- If NEA adds or renumbers a hawker centre, `nea_serial_no` in the CSV must be updated by hand.
 - Opening hours and details change. Check before you go.
 
 ## Privacy

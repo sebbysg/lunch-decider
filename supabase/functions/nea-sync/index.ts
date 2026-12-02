@@ -1,3 +1,5 @@
+import { mergeSameStart, type ClosureRow } from "./merge.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -6,14 +8,6 @@ const corsHeaders = {
 
 const DATASET_ID = "d_bda4baa634dd1cc7a6c7cad5f19e2d68";
 const API_BASE = "https://api-open.data.gov.sg/v1/public/api/datasets";
-
-interface ClosureRow {
-  serial_no: string;
-  name: string;
-  start_date: string;
-  end_date: string;
-  remarks: string;
-}
 
 function parseDate(v: unknown): string | null {
   if (typeof v !== "string" || !v.trim()) return null;
@@ -28,10 +22,6 @@ function parseDate(v: unknown): string | null {
   const d = new Date(t);
   if (isNaN(d.getTime())) return null;
   return d.toISOString().slice(0, 10);
-}
-
-function normalizeName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 /** Constant-time-ish comparison so the check does not leak the key byte by byte. */
@@ -129,7 +119,7 @@ Deno.serve(async (req: Request) => {
       throw new Error(`unexpected dataset columns: ${header.join(", ")}`);
     }
 
-    const closures: ClosureRow[] = [];
+    const allWindows: ClosureRow[] = [];
     for (const r of rows.slice(1)) {
       const serial = (r[c.serial] ?? "").trim();
       const name = (r[c.name] ?? "").trim();
@@ -148,15 +138,18 @@ Deno.serve(async (req: Request) => {
       ];
       for (const w of windows) {
         if (w.start && w.end && w.start <= w.end) {
-          closures.push({ serial_no: serial, name, start_date: w.start, end_date: w.end, remarks: w.remarks });
+          allWindows.push({ serial_no: serial, name, start_date: w.start, end_date: w.end, remarks: w.remarks });
         }
       }
     }
 
+    const closures = mergeSameStart(allWindows);
+    const syncedAt = new Date().toISOString();
+
     const { error: upsertErr } = await supabase
       .from("nea_closures")
       .upsert(
-        closures.map((c) => ({ ...c, synced_at: new Date().toISOString() })),
+        closures.map((c) => ({ ...c, synced_at: syncedAt })),
         { onConflict: "serial_no,start_date" }
       );
     if (upsertErr) throw upsertErr;
@@ -176,7 +169,7 @@ Deno.serve(async (req: Request) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: true, closures: closures.length, synced_at: new Date().toISOString() }),
+      JSON.stringify({ ok: true, closures: closures.length, synced_at: syncedAt }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

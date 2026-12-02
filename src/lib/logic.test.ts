@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { SEED_PLACES, type SeedPlace } from './seedPlaces';
+import { applyCriteria, defaultCriteria, hasHalalOption } from './filters';
+import { closureForPlace, isScheduleStale, nextCleaning, sgToday, type NeaClosure } from './neaClosures';
+
+const byId = (id: string): SeedPlace => {
+  const p = SEED_PLACES.find((x) => x.csvId === id);
+  if (!p) throw new Error(`no place ${id}`);
+  return p;
+};
+
+const closure = (serial_no: string, start_date: string, end_date: string, name = 'NEA name'): NeaClosure => ({
+  serial_no,
+  name,
+  start_date,
+  end_date,
+  remarks: 'nil',
+  synced_at: '2026-12-01T00:00:00Z',
+});
+
+describe('seed data', () => {
+  it('loads all 98 places', () => {
+    expect(SEED_PLACES).toHaveLength(98);
+  });
+
+  it('gives every hawker centre a unique NEA serial number', () => {
+    const hawkers = SEED_PLACES.filter((p) => p.kind === 'hawker_centre');
+    expect(hawkers.length).toBeGreaterThan(0);
+    for (const h of hawkers) expect(h.neaSerialNo, h.name).toBeTruthy();
+    const serials = hawkers.map((h) => h.neaSerialNo);
+    expect(new Set(serials).size).toBe(serials.length);
+  });
+});
+
+describe('halal filter', () => {
+  it('includes certified places and places with certified stalls', () => {
+    expect(hasHalalOption(byId('s011'))).toBe(true); // certified restaurant
+    expect(hasHalalOption(byId('s023'))).toBe(true); // food court, some stalls certified
+    expect(hasHalalOption(byId('s074'))).toBe(true); // hawker centre, some stalls certified
+  });
+
+  it('excludes places whose halal stalls are not recorded as certified, and non-halal places', () => {
+    expect(hasHalalOption(byId('s059'))).toBe(false); // "some stalls"
+    expect(hasHalalOption(byId('s084'))).toBe(false); // "some stalls"
+    expect(hasHalalOption(byId('s004'))).toBe(false); // not certified
+    expect(hasHalalOption(byId('s007'))).toBe(false); // not halal
+  });
+
+  it('applies through applyCriteria', () => {
+    const lunch = applyCriteria(SEED_PLACES, { ...defaultCriteria, halal: true }, 'lunch');
+    expect(lunch.every(hasHalalOption)).toBe(true);
+    expect(lunch.length).toBeGreaterThan(0);
+  });
+});
+
+describe('NEA closure matching', () => {
+  const redhill79 = byId('s087');
+  const redhill85 = byId('s088');
+
+  it('matches on serial number, so neighbouring blocks do not collide', () => {
+    const closures = [closure(redhill85.neaSerialNo!, '2026-12-10', '2026-12-11', 'Redhill Lane Blk 85')];
+    expect(closureForPlace(redhill85, closures, '2026-12-10')).not.toBeNull();
+    expect(closureForPlace(redhill79, closures, '2026-12-10')).toBeNull();
+  });
+
+  it('only treats the closure as active between its start and end dates', () => {
+    const closures = [closure(redhill79.neaSerialNo!, '2026-12-10', '2026-12-11')];
+    expect(closureForPlace(redhill79, closures, '2026-12-09')).toBeNull();
+    expect(closureForPlace(redhill79, closures, '2026-12-11')).not.toBeNull();
+    expect(closureForPlace(redhill79, closures, '2026-12-12')).toBeNull();
+  });
+
+  it('ignores closures for places that are not hawker centres', () => {
+    const cafe = byId('s001');
+    expect(closureForPlace(cafe, [closure('1', '2026-01-01', '2026-12-31')], '2026-06-01')).toBeNull();
+  });
+
+  it('reports the earliest current or upcoming closure', () => {
+    const s = redhill79.neaSerialNo!;
+    const closures = [closure(s, '2027-03-01', '2027-03-02'), closure(s, '2026-11-01', '2026-11-02'), closure(s, '2026-12-20', '2026-12-21')];
+    expect(nextCleaning(redhill79, closures, '2026-12-02')?.start_date).toBe('2026-12-20');
+  });
+});
+
+describe('dates and staleness', () => {
+  it('uses the Singapore date, not UTC', () => {
+    // 1 Dec 2026 20:00 UTC is already 2 Dec in Singapore.
+    expect(sgToday(new Date('2026-12-01T20:00:00Z'))).toBe('2026-12-02');
+  });
+
+  it('flags a schedule that is empty or older than 14 days', () => {
+    const now = new Date('2026-12-20T00:00:00Z');
+    const base = { closures: [], loading: false, failed: false };
+    expect(isScheduleStale({ ...base, lastSynced: null }, now)).toBe(true);
+    expect(isScheduleStale({ ...base, lastSynced: '2026-12-01T00:00:00Z' }, now)).toBe(true);
+    expect(isScheduleStale({ ...base, lastSynced: '2026-12-15T00:00:00Z' }, now)).toBe(false);
+    expect(isScheduleStale({ ...base, loading: true, lastSynced: null }, now)).toBe(false);
+    expect(isScheduleStale({ ...base, failed: true, lastSynced: null }, now)).toBe(false);
+  });
+});
