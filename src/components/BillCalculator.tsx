@@ -79,9 +79,23 @@ export default function BillCalculator() {
         )}
 
         <div className="flex flex-col gap-1 mt-3">
-          <Check label="Service charge (10%)" checked={serviceCharge} onChange={setServiceCharge} />
+          <Check
+            label="Service charge (10%)"
+            checked={serviceCharge}
+            onChange={(on) => {
+              setServiceCharge(on);
+              // No service charge means the menu price already includes any GST, so don't add it again.
+              // Ticking service charge back on restores GST too. Either box can still be changed by hand.
+              setGst(on);
+            }}
+          />
           <Check label="GST (9%)" checked={gst} onChange={setGst} />
         </div>
+        {!serviceCharge && (
+          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1" role="note">
+            Without service charge, menu prices already include any GST.
+          </p>
+        )}
 
         <output htmlFor={`${ids}-price`} aria-live="polite" className="block mt-4">
           {bill ? (
@@ -97,7 +111,8 @@ export default function BillCalculator() {
         </output>
 
         <p className="text-xs text-stone-500 dark:text-stone-400 mt-3">
-          Hawker stalls usually charge neither. GST is charged on the service charge too, so both together add 19.9%.
+          Look for “++” or “subject to service charge and GST” on the menu. No such note means the price shown is what you
+          pay. GST is charged on the service charge too, so both together add 19.9%.
         </p>
       </dialog>
     </>
