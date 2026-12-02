@@ -17,9 +17,12 @@ export function isHalalCertified(place: SeedPlace): boolean {
   return place.halal === 'certified';
 }
 
-/** Passes the "Halal options" filter: certified places, plus food courts and hawker centres with certified stalls. */
+/**
+ * Passes the "Halal options" filter: certified places, food courts with certified stalls,
+ * and every hawker centre (owner's rule: hawker centres in Singapore all have halal options).
+ */
 export function hasHalalOption(place: SeedPlace): boolean {
-  return place.halal === 'certified' || place.halal === 'some_stalls_certified';
+  return place.halal === 'certified' || place.halal === 'some_stalls_certified' || place.kind === 'hawker_centre';
 }
 
 export function quickestMinutes(place: SeedPlace): number | null {

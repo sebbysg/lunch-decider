@@ -27,7 +27,7 @@ export default function CriteriaSheet({
         <ul className="divide-y divide-stone-100 dark:divide-stone-700">
           <Row
             label="Halal options only"
-            hint="Certified places, plus food courts and hawker centres with certified stalls"
+            hint="Certified places, food courts with certified stalls, and all hawker centres"
             checked={criteria.halal}
             onToggle={() => onChange({ ...criteria, halal: !criteria.halal })}
           />

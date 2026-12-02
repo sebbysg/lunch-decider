@@ -39,9 +39,13 @@ describe('halal filter', () => {
     expect(hasHalalOption(byId('s074'))).toBe(true); // hawker centre, some stalls certified
   });
 
-  it('excludes places whose halal stalls are not recorded as certified, and non-halal places', () => {
-    expect(hasHalalOption(byId('s059'))).toBe(false); // "some stalls"
-    expect(hasHalalOption(byId('s084'))).toBe(false); // "some stalls"
+  it('includes every hawker centre', () => {
+    const hawkers = SEED_PLACES.filter((p) => p.kind === 'hawker_centre');
+    expect(hawkers).toHaveLength(21);
+    expect(hawkers.every(hasHalalOption)).toBe(true);
+  });
+
+  it('excludes non-hawker places that are not certified or not halal', () => {
     expect(hasHalalOption(byId('s004'))).toBe(false); // not certified
     expect(hasHalalOption(byId('s007'))).toBe(false); // not halal
   });

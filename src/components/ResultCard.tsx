@@ -1,5 +1,6 @@
 import { MapPin } from 'lucide-react';
 import type { SeedPlace } from '../lib/seedPlaces';
+import { hasHalalOption } from '../lib/filters';
 import { nextCleaning, type NeaClosure } from '../lib/neaClosures';
 
 export default function ResultCard({ place, closures, today }: { place: SeedPlace; closures: NeaClosure[]; today: string }) {
@@ -14,7 +15,9 @@ export default function ResultCard({ place, closures, today }: { place: SeedPlac
         <span className="pill bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200">{'$'.repeat(place.priceBand)}</span>
         {place.halal === 'certified' && <span className="pill bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">Halal-certified</span>}
         {place.halal === 'some_stalls_certified' && <span className="pill bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Some halal-certified stalls</span>}
-        {place.halal === 'some_stalls_unverified' && <span className="pill bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200">Some halal stalls (certification not checked)</span>}
+        {place.halal !== 'certified' && place.halal !== 'some_stalls_certified' && hasHalalOption(place) && (
+          <span className="pill bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Has halal stalls</span>
+        )}
         {place.vegetarian === 'vegetarian_only' && <span className="pill bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-200">Vegetarian only</span>}
         {place.vegetarian === 'has_vegetarian' && <span className="pill bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">Has vegetarian</span>}
         {place.access !== 'public' && <span className="pill bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200">Register at entrance</span>}

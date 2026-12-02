@@ -6,7 +6,7 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
 
 - **Two wheels**: **Lunch** spins every cooked-food place; **Coffee** spins only cafes and bakeries.
 - **Filters** (set by one person for the group):
-  - Halal options: halal-certified places, plus food courts and hawker centres with certified stalls
+  - Halal options: halal-certified places, food courts with certified stalls, and all hawker centres
   - Vegetarian options (excludes only places known to have no vegetarian food)
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
@@ -91,7 +91,7 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 | `halal` | `certified`, `some_stalls_certified`, `some_stalls_unverified`, `no`, `unknown` |
 | `nea_serial_no` | NEA's `serial_no` from the data.gov.sg closure dataset. Required for every `hawker_centre` row (a unit test checks this); blank for other kinds |
 
-The **Halal options** filter includes `certified` and `some_stalls_certified`. `halal_note` is kept as the free-text research note; the app reads only `halal`.
+The **Halal options** filter includes `certified`, `some_stalls_certified`, and every `hawker_centre` whatever its `halal` value, because all hawker centres have halal options. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
 To update the list, add a new file that follows the versioning pattern (`..._vD_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
 
@@ -134,7 +134,7 @@ Those legacy objects are not created by any migration in this repository, so the
 
 ## Known limitations
 
-- Halal status is from desk research. Places marked `some_stalls_unverified` (Holland Drive and ABC Brickworks) need checking before they can join the filter.
+- Halal status of restaurants, cafes and canteens is from desk research. Check before you go.
 - If NEA adds or renumbers a hawker centre, `nea_serial_no` in the CSV must be updated by hand.
 - Opening hours and details change. Check before you go.
 
