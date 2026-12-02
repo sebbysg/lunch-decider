@@ -120,3 +120,20 @@ describe("I'm rich mode", () => {
     expect(rich.every((p) => p.kind === 'restaurant' && hasHalalOption(p))).toBe(true);
   });
 });
+
+describe('readable dates', () => {
+  it('formats a single date', async () => {
+    const { formatDate } = await import('./neaClosures');
+    expect(formatDate('2026-12-08')).toBe('8 Dec 2026');
+    expect(formatDate('2027-01-01')).toBe('1 Jan 2027');
+    expect(formatDate('not a date')).toBe('not a date');
+  });
+
+  it('formats ranges compactly', async () => {
+    const { formatDateRange } = await import('./neaClosures');
+    expect(formatDateRange('2026-12-08', '2026-12-08')).toBe('8 Dec 2026');
+    expect(formatDateRange('2026-12-08', '2026-12-09')).toBe('8 to 9 Dec 2026');
+    expect(formatDateRange('2026-11-30', '2026-12-02')).toBe('30 Nov to 2 Dec 2026');
+    expect(formatDateRange('2026-12-30', '2027-01-02')).toBe('30 Dec 2026 to 2 Jan 2027');
+  });
+});

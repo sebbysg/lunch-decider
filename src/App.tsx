@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Coffee, Gem, Info, Moon, Sparkles, Sun, UtensilsCrossed, X } from 'lucide-react';
 import { SEED_PLACES } from './lib/seedPlaces';
 import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from './lib/filters';
-import { useNeaClosures, closureForPlace, isScheduleStale, sgToday } from './lib/neaClosures';
+import { useNeaClosures, closureForPlace, formatDateRange, isScheduleStale, nextCleaning, sgToday } from './lib/neaClosures';
+import type { SeedPlace } from './lib/seedPlaces';
 import Wheel from './components/Wheel';
 import CriteriaSheet from './components/CriteriaSheet';
 import ResultCard from './components/ResultCard';
@@ -13,6 +14,7 @@ export default function App() {
   const [mode, setMode] = useState<WheelMode>('lunch');
   const [result, setResult] = useState<typeof SEED_PLACES[number] | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   const nea = useNeaClosures();
   const { closures, loading: closuresLoading, failed: closuresFailed } = nea;
   const scheduleStale = isScheduleStale(nea);
@@ -28,6 +30,22 @@ export default function App() {
     const color = rich ? '#1a1405' : dark ? '#0a241a' : '#277a54';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
   }, [dark, rich]);
+
+  // Screen readers announce changes to a live region that is already on the page, so the result is
+  // spoken from this always-present region rather than from the result card, which appears on demand.
+  // Clearing it first makes a repeat of the same place be announced again.
+  function handleResult(place: SeedPlace) {
+    setResult(place);
+    const cleaning = nextCleaning(place, closures, today);
+    const parts = [
+      `${rich ? "Today's indulgence" : "Today's pick"}: ${place.name}.`,
+      [place.cuisine, place.zone].filter(Boolean).join(', ') + '.',
+      place.walkMin !== null ? `About ${place.walkMin} minutes' walk.` : '',
+      cleaning ? `NEA cleaning ${cleaning.start_date === cleaning.end_date ? 'on' : 'from'} ${formatDateRange(cleaning.start_date, cleaning.end_date)}.` : '',
+    ];
+    setAnnouncement('');
+    window.setTimeout(() => setAnnouncement(parts.filter(Boolean).join(' ')), 100);
+  }
 
   function chooseMode(m: WheelMode) {
     setMode(m);
@@ -81,12 +99,16 @@ export default function App() {
       <div className="mt-5">
         <Wheel
           options={options}
-          onResult={setResult}
+          onResult={handleResult}
           onSpinningChange={setSpinning}
           blockedLabel={closuresLoading ? 'Checking hawker closures…' : undefined}
           rich={rich}
         />
       </div>
+
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
 
       {result && <ResultCard place={result} closures={closures} today={today} rich={rich} />}
 
@@ -113,108 +135,93 @@ export default function App() {
 }
 
 function AboutButton() {
-  const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const close = () => dialogRef.current?.close();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
+  // Native <dialog> with showModal(): focus moves inside, Tab stays inside, Escape closes,
+  // and focus returns to the About button afterwards.
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => dialogRef.current?.showModal()}
         aria-label="About this app"
-        aria-expanded={open}
+        aria-haspopup="dialog"
         className="btn-secondary !min-h-[44px] !w-[44px] !px-0"
       >
         <Info className="w-5 h-5" aria-hidden="true" />
       </button>
-      {open && (
-        <div
-          className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50"
-          role="dialog"
-          aria-modal="true"
-          aria-label="About Lunch Decider"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
-          <div className="bg-white dark:bg-stone-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="font-bold text-lg">About Lunch Decider</h2>
-              <button
-                onClick={() => setOpen(false)}
-                className="btn-secondary !min-h-[44px] !w-[44px] !px-0"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-[15px] text-stone-700 dark:text-stone-300">
-              <section>
-                <h3 className="font-semibold text-stone-900 dark:text-stone-100">The wheels</h3>
-                <p>
-                  <strong>Lunch</strong> spins all the cooked-food places around NTU@one-north.
-                  <strong> Coffee</strong> spins just the cafes and bakeries — because coffee places deserve their
-                  own moment and shouldn't compete with laksa.
-                  <strong> I'm rich</strong> spins only restaurants, turns off the budget filter, and dresses the
-                  page in gold and diamonds.
-                </p>
-              </section>
-              <section>
-                <h3 className="font-semibold text-stone-900 dark:text-stone-100">Filters</h3>
-                <p>
-                  One person sets the group's filters before spinning: halal-certified places only, vegetarian
-                  options, budget (hawker prices), and how far everyone is willing to go — walk 10 minutes,
-                  ride 20, or anywhere.
-                </p>
-              </section>
-              <section>
-                <h3 className="font-semibold text-stone-900 dark:text-stone-100">Price calculator</h3>
-                <p>
-                  The calculator button works out what a restaurant meal really costs: 10% service charge, then 9% GST
-                  on the price plus service charge. If the menu has no “++” or “subject to service charge and GST”
-                  note, untick service charge: GST is then already in the price, so it's unticked too.
-                </p>
-              </section>
-              <section>
-                <h3 className="font-semibold text-stone-900 dark:text-stone-100">Cleaning closures</h3>
-                <p>
-                  Hawker centres closed for NEA cleaning are automatically left off the wheel on those days,
-                  using the official schedule from data.gov.sg. If a picked hawker has a cleaning date coming
-                  up, the result card shows it.
-                </p>
-              </section>
-              <section>
-                <h3 className="font-semibold text-stone-900 dark:text-stone-100">Privacy</h3>
-                <p>
-                  No sign-in, no accounts, nothing saved. Every visit starts fresh. Only the NEA cleaning
-                  schedule is stored, and it's public data.
-                </p>
-              </section>
-            </div>
-
-            <p className="text-sm text-stone-500 dark:text-stone-400 mt-4 pt-3 border-t border-stone-200 dark:border-stone-700">
-              Built by Sebby ·{' '}
-              <a
-                href="https://t.me/sebbysg"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-700 dark:text-brand-300 underline"
-              >
-                @sebbysg on Telegram
-              </a>
-            </p>
-          </div>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="about-title"
+        className="card w-[calc(100%-2rem)] max-w-md p-5 max-h-[90vh] overflow-y-auto text-stone-900 dark:text-stone-100 backdrop:bg-black/50"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
+      >
+        <div className="flex justify-between items-center mb-3">
+          <h2 id="about-title" className="font-bold text-lg">About Lunch Decider</h2>
+          <button type="button" onClick={close} className="btn-secondary !min-h-[44px] !w-[44px] !px-0" aria-label="Close">
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
-      )}
+
+        <div className="space-y-3 text-[15px] text-stone-700 dark:text-stone-300">
+          <section>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">The wheels</h3>
+            <p>
+              <strong>Lunch</strong> spins all the cooked-food places around NTU@one-north.
+              <strong> Coffee</strong> spins just the cafes and bakeries — because coffee places deserve their
+              own moment and shouldn't compete with laksa.
+              <strong> I'm rich</strong> spins only restaurants, turns off the budget filter, and dresses the
+              page in gold and diamonds.
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Filters</h3>
+            <p>
+              One person sets the group's filters before spinning: halal options (certified places, food courts with
+              certified stalls, and all hawker centres), vegetarian options, budget (hawker, food-court and canteen
+              prices), and how far everyone is willing to go — walk 10 minutes, ride 20, or anywhere.
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Price calculator</h3>
+            <p>
+              The calculator button works out what a restaurant meal really costs: 10% service charge, then 9% GST
+              on the price plus service charge. If the menu has no “++” or “subject to service charge and GST”
+              note, untick service charge: GST is then already in the price, so it's unticked too.
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Cleaning closures</h3>
+            <p>
+              Hawker centres closed for NEA cleaning are automatically left off the wheel on those days,
+              using the official schedule from data.gov.sg. If a picked hawker has a cleaning date coming
+              up, the result card shows it.
+            </p>
+          </section>
+          <section>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Privacy</h3>
+            <p>
+              No sign-in, no accounts, nothing saved. Every visit starts fresh. Only the NEA cleaning
+              schedule is stored, and it's public data.
+            </p>
+          </section>
+        </div>
+
+        <p className="text-sm text-stone-500 dark:text-stone-400 mt-4 pt-3 border-t border-stone-200 dark:border-stone-700">
+          Built by Sebby ·{' '}
+          <a
+            href="https://t.me/sebbysg"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand-700 dark:text-brand-300 underline"
+          >
+            @sebbysg on Telegram
+          </a>
+        </p>
+      </dialog>
     </>
   );
 }

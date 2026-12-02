@@ -136,7 +136,7 @@
   background-image: linear-gradient(135deg, var(--gold-light), var(--gold-pale) 45%, var(--gold));
 }
 
-.rich [role='switch'][aria-checked='true'] {
+.rich [role='switch'][aria-checked='true'] .switch-track {
   background: var(--gold);
 }
 

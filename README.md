@@ -13,7 +13,8 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
 - **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The Spin button waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
 - **Price calculator** (calculator button in the header): type a menu price to see the 10% service charge, 9% GST (charged on price plus service charge, as in IRAS's worked example) and the total. Unticking service charge also unticks GST, because places without service charge must already include any GST in their menu prices; either box can still be changed by hand. Accepts a comma as the decimal point (`18,90`) for phones set to such locales.
 - **Result card** with cuisine, price band, dietary tags, address, walking time, opening notes and a Google Maps link.
-- **Light and dark themes**, a respected reduced-motion setting, and 44px touch targets.
+- **Accessibility**: results are announced to screen readers; the wheel's places can be listed in full below the Spin button (wedge labels are hidden above 24 places, where they'd overlap); dialogs use the native `<dialog>` for proper keyboard focus; filter hints are read with their switches; dates read as "8 Dec 2026"; 44px touch targets; light and dark themes; reduced motion respected.
+- **Access tags**: "Register at entrance" for places that need visitor registration, "Check public access" where public walk-in isn't confirmed.
 - **No accounts and nothing saved.** The only stored data is the public NEA schedule.
 
 ## Tech stack

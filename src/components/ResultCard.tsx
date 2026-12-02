@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
 import type { SeedPlace } from '../lib/seedPlaces';
 import { hasHalalOption } from '../lib/filters';
-import { nextCleaning, type NeaClosure } from '../lib/neaClosures';
+import { formatDateRange, nextCleaning, type NeaClosure } from '../lib/neaClosures';
 
 export default function ResultCard({
   place,
@@ -17,7 +17,8 @@ export default function ResultCard({
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name} ${place.address}`)}`;
   const cleaning = nextCleaning(place, closures, today);
   return (
-    <div className="card p-5 border-2 border-brand-600 mt-5" role="status" aria-live="polite">
+    // Announced to screen readers by the page's always-present live region, not by this card.
+    <div className="card p-5 border-2 border-brand-600 mt-5">
       <p className={rich ? 'text-sm font-semibold rich-title mb-1' : 'text-sm font-medium text-brand-700 dark:text-brand-300 mb-1'}>
         {rich ? "Today's indulgence" : "Today's pick"}
       </p>
@@ -32,7 +33,8 @@ export default function ResultCard({
         )}
         {place.vegetarian === 'vegetarian_only' && <span className="pill bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-200">Vegetarian only</span>}
         {place.vegetarian === 'has_vegetarian' && <span className="pill bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">Has vegetarian</span>}
-        {place.access !== 'public' && <span className="pill bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200">Register at entrance</span>}
+        {place.access === 'visitor_registration' && <span className="pill bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200">Register at entrance</span>}
+        {place.access === 'unknown' && <span className="pill bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-200">Check public access</span>}
       </div>
       {place.address && (
         <p className="text-sm text-stone-600 dark:text-stone-400 mt-2 flex items-start gap-1.5">
@@ -42,9 +44,8 @@ export default function ResultCard({
       {place.walkMin !== null && <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">About {place.walkMin} min walk</p>}
       {place.statusNote && <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">{place.statusNote}</p>}
       {cleaning && (
-        <p className="text-sm text-amber-700 dark:text-amber-400 mt-1" role="status">
-          NEA cleaning {cleaning.start_date === cleaning.end_date ? 'on' : 'from'} {cleaning.start_date}
-          {cleaning.start_date !== cleaning.end_date ? ` to ${cleaning.end_date}` : ''}
+        <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
+          NEA cleaning {cleaning.start_date === cleaning.end_date ? 'on' : 'from'} {formatDateRange(cleaning.start_date, cleaning.end_date)}
           {cleaning.remarks && cleaning.remarks.toLowerCase() !== 'nil' ? ` — ${cleaning.remarks}` : ''}
         </p>
       )}
