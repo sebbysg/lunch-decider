@@ -1,0 +1,127 @@
+# Lunch Decider
+
+A mobile-first web app that settles "where shall we eat?" for a lunch group around NTU@one-north, Singapore. Set a few filters, spin the wheel, and go.
+
+## Features
+
+- **Two wheels**: **Lunch** spins every cooked-food place; **Coffee** spins only cafes and bakeries.
+- **Filters** (set by one person for the group):
+  - Halal options only
+  - Vegetarian options (excludes only places known to have no vegetarian food)
+  - Budget-friendly (hawker and food-court prices)
+  - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
+- **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one.
+- **Result card** with cuisine, price band, dietary tags, address, walking time, opening notes and a Google Maps link.
+- **Light and dark themes**, a respected reduced-motion setting, and 44px touch targets.
+- **No accounts and nothing saved.** The only stored data is the public NEA schedule.
+
+## Tech stack
+
+| Layer | Tool |
+| --- | --- |
+| Front end | React 18, TypeScript, Vite 7 |
+| Styling and icons | Tailwind CSS 3, lucide-react |
+| Back end | Supabase (Postgres + one Deno edge function) |
+| Data source | `data.gov.sg` dataset "Dates of Hawker Centres Closure" |
+
+## Getting started
+
+Requirements: Node.js 20 or later, and npm.
+
+```bash
+npm install
+```
+
+Create a `.env` file in the project root (it is git-ignored):
+
+```bash
+VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<your-anon-key>
+```
+
+The app still runs without these values. The closure lookup fails and the app shows a notice that the cleaning schedule is unavailable.
+
+```bash
+npm run dev
+```
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | TypeScript check of `src/` |
+| `npm run lint` | ESLint over the project |
+
+## Project structure
+
+```
+src/
+  App.tsx                 Page layout, mode toggle, About dialog, theme toggle
+  components/
+    Wheel.tsx             SVG spinning wheel and spin logic
+    CriteriaSheet.tsx     Filter switches and distance selector
+    ResultCard.tsx        The picked place, with tags and next NEA cleaning date
+  lib/
+    seedPlaces.ts         Parses the place list CSV at build time
+    filters.ts            Filter rules (halal, vegetarian, budget, distance)
+    neaClosures.ts        Loads closures from Supabase and matches them to places
+    lunch-decider-seed-places_vC_20261130.csv   The researched place list
+supabase/
+  functions/nea-sync/     Edge function that refreshes the closure table
+  migrations/             Database schema and permission changes
+```
+
+## Place data
+
+All places come from `src/lib/lunch-decider-seed-places_vC_20261130.csv` (98 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+
+Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, walk_min, mrt_min, bus_min, drive_min, status_note, source_url`.
+
+| Column | Allowed values |
+| --- | --- |
+| `kind` | `hawker_centre`, `food_court`, `restaurant`, `cafe`, `mall`, `canteen` |
+| `price_band` | `1` (budget), `2`, `3` |
+| `access` | `public`, `visitor_registration`, `unknown` |
+| `vegetarian` | `vegetarian_only`, `has_vegetarian`, `unknown`, `none` |
+
+To update the list, add a new file that follows the versioning pattern (`..._vD_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
+
+## NEA cleaning closures
+
+1. The `nea-sync` edge function downloads the data.gov.sg CSV, turns each quarterly cleaning window and "other works" window into a row, upserts the rows into `public.nea_closures`, and deletes rows that are no longer published.
+2. The browser reads `nea_closures` through the Supabase REST API using the anon key, which has read-only access.
+3. On the client, hawker centres are matched to NEA entries by name.
+
+The function only runs for a caller that presents the service-role key:
+
+```bash
+curl -X POST "https://<your-project-ref>.supabase.co/functions/v1/nea-sync" \
+  -H "Authorization: Bearer <service-role-key>"
+```
+
+Deploy it with the Supabase CLI:
+
+```bash
+supabase functions deploy nea-sync
+```
+
+> **Scheduling:** this repository does not set up a schedule for `nea-sync`. Set one up (for example with pg_cron, or with a Supabase scheduled job), or the closure data goes stale.
+
+## Database
+
+The migrations create `nea_closures` with row-level security and a public read-only policy. They also revoke browser access to tables and functions left over from an earlier groups-based design.
+
+Those legacy objects are not created by any migration in this repository, so the migrations apply cleanly only to the existing project, not to a fresh database.
+
+## Known limitations
+
+- Hawker centres are matched to NEA closures by name, which can confuse centres with similar names (for example the two Redhill Lane blocks).
+- The halal filter is based on free-text notes; venues where only some stalls are certified are included.
+- Opening hours and details change. Check before you go.
+
+## Privacy
+
+No sign-in, no accounts, no analytics. The only thing stored in the browser is the light or dark theme choice.
