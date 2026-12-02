@@ -13,11 +13,18 @@ describe('parsePriceToCents', () => {
     [' 7.05 ', 705],
     ['.5', 50],
     ['0', 0],
+    ['18,90', 1890],
+    ['18,9', 1890],
+    ['1,200', 120000],
+    ['1,200.50', 120050],
+    ['S$18,90', 1890],
+    ['18,905', 1890500],
+    ['12,345.60', 1234560],
   ])('reads %j as %i cents', (input, cents) => {
     expect(parsePriceToCents(input)).toBe(cents);
   });
 
-  it.each(['', 'abc', '-5', '12.345', '1.2.3', '12,50.5x'])('rejects %j', (input) => {
+  it.each(['', 'abc', '-5', '12.345', '1.2.3', '12,50.5x', '1,2,3', '12,3456', '1,20.50'])('rejects %j', (input) => {
     expect(parsePriceToCents(input)).toBeNull();
   });
 });
@@ -25,6 +32,10 @@ describe('parsePriceToCents', () => {
 describe('computeBill', () => {
   it('adds 10% service charge, then 9% GST on price plus service charge', () => {
     expect(computeBill(1000, both)).toEqual({ priceCents: 1000, serviceChargeCents: 100, gstCents: 99, totalCents: 1199 });
+  });
+
+  it("matches IRAS's worked example: S$100 + S$10 service charge + S$9.90 GST = S$119.90", () => {
+    expect(computeBill(10000, both)).toEqual({ priceCents: 10000, serviceChargeCents: 1000, gstCents: 990, totalCents: 11990 });
   });
 
   it('rounds each line to the cent like a printed bill', () => {

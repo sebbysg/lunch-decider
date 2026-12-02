@@ -11,7 +11,7 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
 - **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The Spin button waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
-- **Price calculator** (calculator button in the header): type a menu price to see the 10% service charge, 9% GST (charged on price plus service charge) and the total. Either charge can be switched off.
+- **Price calculator** (calculator button in the header): type a menu price to see the 10% service charge, 9% GST (charged on price plus service charge, as in IRAS's worked example) and the total. Unticking service charge also unticks GST, because places without service charge must already include any GST in their menu prices; either box can still be changed by hand. Accepts a comma as the decimal point (`18,90`) for phones set to such locales.
 - **Result card** with cuisine, price band, dietary tags, address, walking time, opening notes and a Google Maps link.
 - **Light and dark themes**, a respected reduced-motion setting, and 44px touch targets.
 - **No accounts and nothing saved.** The only stored data is the public NEA schedule.

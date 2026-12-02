@@ -180,7 +180,8 @@ function AboutButton() {
                 <h3 className="font-semibold text-stone-900 dark:text-stone-100">Price calculator</h3>
                 <p>
                   The calculator button works out what a restaurant meal really costs: 10% service charge, then 9% GST
-                  on the price plus service charge. Untick either if the place doesn't charge it.
+                  on the price plus service charge. If the menu has no “++” or “subject to service charge and GST”
+                  note, untick service charge: GST is then already in the price, so it's unticked too.
                 </p>
               </section>
               <section>
