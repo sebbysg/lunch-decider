@@ -11,7 +11,7 @@ const SPIN_MS = 4000;
 /**
  * Above this many wedges the labels are too narrow to read and pile up near the centre
  * (at 25 wedges each is 14.4°, about 3.8 units wide where labels start, vs a 3.1-unit font).
- * The full list is always available below the Spin button instead.
+ * The full list is always available below the wheel instead.
  */
 export const MAX_LABELLED = 24;
 
@@ -32,13 +32,15 @@ interface WheelProps {
   onResult: (place: SeedPlace) => void;
   /** Called when a spin starts and ends, so the page can lock the filters meanwhile. */
   onSpinningChange?: (spinning: boolean) => void;
-  /** When set, the Spin button is disabled and shows this text (e.g. while data loads). */
+  /** When set, the wheel cannot be spun and its centre shows this text (e.g. while data loads). */
   blockedLabel?: string;
   /** Gold-and-diamond styling for "I'm rich" mode. */
   rich?: boolean;
+  /** The current pick, shown in the middle of the wheel; null before the first spin or after filters change. */
+  picked?: SeedPlace | null;
 }
 
-export default function Wheel({ options, onResult, onSpinningChange, blockedLabel, rich = false }: WheelProps) {
+export default function Wheel({ options, onResult, onSpinningChange, blockedLabel, rich = false, picked = null }: WheelProps) {
   const palette = rich ? RICH_COLORS : COLORS;
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
@@ -52,12 +54,15 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
   const n = options.length;
   const seg = 360 / n;
   const showLabels = n <= MAX_LABELLED;
+  const disabled = spinning || n === 0 || !!blockedLabel;
+  // Show the pick in the middle only once the wheel has stopped.
+  const shownPick = !spinning && picked ? picked : null;
 
   function spin() {
     if (spinning || n === 0 || blockedLabel) return;
     const idx = pickIndex(n);
     // Snapshot the winner now; the page locks the filters until the spin ends.
-    const picked = options[idx];
+    const winner = options[idx];
     const current = ((rotation % 360) + 360) % 360;
     const target = ((-((idx + 0.5) * seg)) % 360 + 360) % 360;
     const delta = (target - current + 360) % 360;
@@ -70,7 +75,7 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
         timer.current = null;
         setSpinning(false);
         onSpinningChange?.(false);
-        onResult(picked);
+        onResult(winner);
       },
       reduceMotion ? 250 : SPIN_MS + 150
     );
@@ -84,7 +89,19 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
             Nothing matches these filters. Loosen one and try again.
           </div>
         ) : (
-          <div className={rich ? 'rich-wheel rounded-full border-8 shadow-lg overflow-hidden' : 'rounded-full border-8 border-white dark:border-stone-700 shadow-lg overflow-hidden'}>
+          // The whole wheel is the spin button, so nobody has to scroll to find one.
+          <button
+            type="button"
+            onClick={spin}
+            disabled={disabled}
+            aria-label={
+              blockedLabel ??
+              (spinning
+                ? 'Spinning'
+                : `${shownPick ? `Picked ${shownPick.name}. Spin again` : 'Tap to spin'}, ${n} ${n === 1 ? 'spot' : 'spots'} on the wheel`)
+            }
+            className={`wheel-button block w-full rounded-full border-8 shadow-lg overflow-hidden disabled:cursor-default ${rich ? 'rich-wheel' : 'border-white dark:border-stone-700'}`}
+          >
             <svg
               viewBox="0 0 100 100"
               className="block w-full h-auto"
@@ -131,7 +148,7 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
                 );
               })}
             </svg>
-          </div>
+          </button>
         )}
         <div className="absolute left-1/2 -top-1.5 -translate-x-1/2 z-10" aria-hidden="true">
           <svg width="22" height="16" viewBox="0 0 22 16">
@@ -139,18 +156,36 @@ export default function Wheel({ options, onResult, onSpinningChange, blockedLabe
           </svg>
         </div>
         {n > 0 && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-16 h-16 rounded-full bg-white dark:bg-stone-800 dark:text-stone-100 shadow flex flex-col items-center justify-center">
-              <span className="font-bold text-lg leading-none">{n}</span>
-              <span className="text-[10px] uppercase tracking-wide text-stone-500">{n === 1 ? 'spot' : 'spots'}</span>
-            </div>
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+            {shownPick ? (
+              <div className={`wheel-hub w-[55%] aspect-square rounded-full shadow-lg flex flex-col items-center justify-center text-center px-3 ${rich ? 'rich-hub' : 'bg-white dark:bg-stone-800 dark:text-stone-100'}`}>
+                <span className="text-[10px] uppercase tracking-wide text-stone-500 dark:text-stone-400">{rich ? "Today's indulgence" : "Today's pick"}</span>
+                <span className="font-bold text-[15px] leading-tight mt-1 line-clamp-3">{shownPick.name}</span>
+              </div>
+            ) : (
+              <div className={`wheel-hub w-24 h-24 rounded-full shadow-lg flex flex-col items-center justify-center text-center px-2 ${rich ? 'rich-hub' : 'bg-white dark:bg-stone-800 dark:text-stone-100'}${disabled ? '' : ' wheel-hub-ready'}`}>
+                {spinning ? (
+                  <span className="font-bold text-sm leading-tight">Spinning…</span>
+                ) : blockedLabel ? (
+                  <span className="text-[11px] leading-tight text-stone-600 dark:text-stone-300">{blockedLabel}</span>
+                ) : (
+                  <>
+                    <span className="font-bold text-[15px] leading-tight">Tap to spin</span>
+                    <span className="text-[10px] uppercase tracking-wide text-stone-500 dark:text-stone-400 mt-1">
+                      {n} {n === 1 ? 'spot' : 'spots'}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
-      <button type="button" onClick={spin} disabled={spinning || n === 0 || !!blockedLabel} className="btn-primary w-full mt-5">
-        <RotateCw className={`w-5 h-5${spinning ? ' animate-spin' : ''}`} aria-hidden="true" />
-        {spinning ? 'Spinning…' : blockedLabel ?? 'Spin the wheel'}
-      </button>
+      {shownPick && (
+        <button type="button" onClick={spin} disabled={disabled} className="btn-primary w-full mt-5">
+          <RotateCw className="w-5 h-5" aria-hidden="true" /> Spin again?
+        </button>
+      )}
       <PlacesList options={options} verb={showLabels ? 'List' : 'Show'} />
     </div>
   );

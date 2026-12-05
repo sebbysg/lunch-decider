@@ -17,7 +17,7 @@
 - Three wheel modes: Lunch (everything except cafes), Coffee (cafes only), I'm rich (restaurants only, gold-and-diamond theme, budget filter off)
 - Two ways to pick: spin the wheel or scratch a card (canvas coating, Reveal button as the accessible alternative). Both use `pickIndex` from `src/lib/pick.ts`; the last choice is remembered in localStorage (`pickMethod`)
 - Tailwind CSS for styling; Lucide React for all icons; brand green #277a54
-- Accessibility is a requirement: 44px touch targets, native `<dialog>` for dialogs, results announced via an always-present live region, wheel options listable below the Spin button, reduced motion respected, colour never the only signal
+- Accessibility is a requirement: 44px touch targets, native `<dialog>` for dialogs, results announced via an always-present live region, wheel options listable below the wheel, reduced motion respected, colour never the only signal
 
 ## Decisions, constraints & rationale
 

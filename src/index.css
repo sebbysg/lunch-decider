@@ -184,3 +184,34 @@
 .rich dialog .accent-brand-600 {
   accent-color: var(--gold);
 }
+
+/* Wheel: the whole wheel is the spin button. */
+.wheel-button:focus-visible {
+  outline: 3px solid #277a54;
+  outline-offset: 4px;
+}
+.rich .wheel-button:focus-visible {
+  outline-color: var(--gold-light);
+}
+/* A gentle pulse on "Tap to spin" so it reads as something to press. */
+.wheel-hub-ready {
+  animation: wheel-hub-pulse 1.8s ease-in-out infinite;
+}
+@keyframes wheel-hub-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel-hub-ready {
+    animation: none;
+  }
+}
+.rich-hub {
+  background: linear-gradient(160deg, var(--onyx-soft), var(--onyx));
+  color: var(--gold-pale);
+  border: 2px solid var(--gold);
+}
+.rich-hub .text-stone-500,
+.rich-hub .text-stone-600 {
+  color: var(--gold-light);
+}

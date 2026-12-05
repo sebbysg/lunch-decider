@@ -9,6 +9,7 @@ import CriteriaSheet from '@/components/CriteriaSheet';
 import ResultCard from '@/components/ResultCard';
 import BillCalculator from '@/components/BillCalculator';
 import ScratchCard from '@/components/ScratchCard';
+import Confetti from '@/components/Confetti';
 import { readPickMethod, savePickMethod, type PickMethod } from '@/lib/pick';
 
 export default function App() {
@@ -19,6 +20,8 @@ export default function App() {
   // Wheel or scratch card: remembered on this phone (see lib/pick.ts).
   const [method, setMethod] = useState<PickMethod>(() => readPickMethod());
   const [announcement, setAnnouncement] = useState('');
+  // Each reveal bumps this to fire a fresh confetti burst; 0 means none showing.
+  const [confetti, setConfetti] = useState(0);
   const nea = useNeaClosures();
   const { closures, loading: closuresLoading, failed: closuresFailed } = nea;
   const scheduleStale = isScheduleStale(nea);
@@ -60,6 +63,7 @@ export default function App() {
   // Clearing it first makes a repeat of the same place be announced again.
   function handleResult(place: SeedPlace) {
     setResult(place);
+    setConfetti((c) => c + 1);
     const cleaning = nextCleaning(place, closures, today);
     const parts = [
       `${rich ? "Today's indulgence" : "Today's pick"}: ${place.name}.`,
@@ -90,6 +94,7 @@ export default function App() {
   return (
     <div className="max-w-md mx-auto px-4 py-8 min-h-screen relative">
       {rich && <RichSparkles />}
+      {confetti > 0 && <Confetti key={confetti} rich={rich} onDone={() => setConfetti(0)} />}
       <header className="mb-5">
         <div className="flex items-start justify-between gap-2">
           <h1 className="text-xl min-[400px]:text-2xl font-bold flex items-center gap-1.5 min-w-0">
@@ -144,6 +149,7 @@ export default function App() {
             onSpinningChange={setSpinning}
             blockedLabel={closuresLoading ? 'Checking hawker closures…' : undefined}
             rich={rich}
+            picked={result}
           />
         ) : (
           <ScratchCard
