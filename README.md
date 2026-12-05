@@ -10,11 +10,12 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
   - Vegetarian options (excludes only places known to have no vegetarian food)
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
-- **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The Spin button waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
+- **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The wheel waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
 - **Wheel or scratch card**: pick by spinning the wheel or scratching a card (silver, or gold in I'm rich mode). Both pick fairly from the same filtered list; the card's place is chosen when it's dealt and revealed by scratching about half the panel or pressing Reveal. Changing a filter, mode or closure data deals a fresh card. The phone remembers the last choice.
+- **Tap the wheel to spin**: the wheel itself is the button ("Tap to spin" in the middle), so nobody has to scroll to find one. Once it stops, the pick shows in the middle of the wheel with a "Spin again?" button below. A confetti burst marks every pick, from the wheel or the scratch card.
 - **Price calculator** (calculator button in the header): type a menu price to see the 10% service charge, 9% GST (charged on price plus service charge, as in IRAS's worked example) and the total. Unticking service charge also unticks GST, because places without service charge must already include any GST in their menu prices; either box can still be changed by hand. Accepts a comma as the decimal point (`18,90`) for phones set to such locales.
 - **Result card** with cuisine, price band, dietary tags, address, walking time, opening notes and a Google Maps link.
-- **Accessibility**: results are announced to screen readers; the wheel's places can be listed in full below the Spin button (wedge labels are hidden above 24 places, where they'd overlap); dialogs use the native `<dialog>` for proper keyboard focus; filter hints are read with their switches; dates read as "8 Dec 2026"; 44px touch targets; light and dark themes; reduced motion respected.
+- **Accessibility**: results are announced to screen readers; the wheel's places can be listed in full below the wheel (wedge labels are hidden above 24 places, where they'd overlap); dialogs use the native `<dialog>` for proper keyboard focus; filter hints are read with their switches; dates read as "8 Dec 2026"; 44px touch targets; light and dark themes; reduced motion respected (no confetti, no pulsing).
 - **Access tags**: "Register at entrance" for places that need visitor registration, "Check public access" where public walk-in isn't confirmed.
 - **No accounts and nothing saved.** The only stored data is the public NEA schedule.
 
@@ -78,7 +79,7 @@ src/
     bill.ts               Price calculator maths (whole cents)
     pick.ts               Shared fair random pick; remembers wheel or card on the phone
     logic.test.ts, bill.test.ts, pick.test.ts   Unit tests
-    lunch-decider-seed-places_vD_20261202.csv   The researched place list
+    lunch-decider-seed-places_vG_20261205.csv   The researched place list
 supabase/
   functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
   migrations/             Database schema and permission changes
@@ -92,7 +93,7 @@ All imports inside `src/` use the `@/` alias (`@/lib/filters`), as Bolt's projec
 
 ## Place data
 
-All places come from `src/lib/lunch-decider-seed-places_vD_20261202.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+All places come from `src/lib/lunch-decider-seed-places_vG_20261205.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
 
 Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, status_note, nea_serial_no, source_url`.
 
@@ -107,7 +108,7 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 
 The **Halal options** filter includes `certified`, `some_stalls_certified`, and every `hawker_centre` whatever its `halal` value, because all hawker centres have halal options. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
-To update the list, add a new file that follows the versioning pattern (`..._vD_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
+To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vH_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
 
 ## NEA cleaning closures
 

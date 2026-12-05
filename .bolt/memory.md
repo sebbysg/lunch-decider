@@ -17,11 +17,11 @@
 - Three wheel modes: Lunch (everything except cafes), Coffee (cafes only), I'm rich (restaurants only, gold-and-diamond theme, budget filter off)
 - Two ways to pick: spin the wheel or scratch a card (canvas coating, Reveal button as the accessible alternative). Both use `pickIndex` from `src/lib/pick.ts`; the last choice is remembered in localStorage (`pickMethod`)
 - Tailwind CSS for styling; Lucide React for all icons; brand green #277a54
-- Accessibility is a requirement: 44px touch targets, native `<dialog>` for dialogs, results announced via an always-present live region, wheel options listable below the Spin button, reduced motion respected, colour never the only signal
+- Accessibility is a requirement: 44px touch targets, native `<dialog>` for dialogs, results announced via an always-present live region, wheel options listable below the wheel, reduced motion respected, colour never the only signal
 
 ## Decisions, constraints & rationale
 
-- **Place data**: `src/lib/lunch-decider-seed-places_vD_20261202.csv`, bundled at build time with `?raw` so rows load exactly as researched. New versions get the next letter and date (vE_YYYYMMDD); never edit rows by retyping them into code
+- **Place data**: `src/lib/lunch-decider-seed-places_vG_20261205.csv`, bundled at build time with `?raw` so rows load exactly as researched. New versions get the next letter and date (vH_YYYYMMDD); never edit rows by retyping them into code
 - **Halal filter**: includes `halal` = certified or some_stalls_certified, plus every hawker centre (owner's rule: all hawker centres have halal options). Tags distinguish "Halal-certified", "Some halal-certified stalls" and "Has halal stalls"
 - **Vegetarian filter (relaxed)**: excludes only places marked `none`; unknown places stay eligible
 - **Budget filter**: price band 1 (hawker centres, food courts, canteens, some restaurants and cafes); ignored in I'm rich mode
