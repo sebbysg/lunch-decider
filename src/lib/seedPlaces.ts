@@ -1,4 +1,5 @@
-import csvRaw from '@/lib/lunch-decider-seed-places_vD_20261202.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vE_20261205.csv?raw';
+import { parseCsv } from '@/lib/csv';
 
 export type AccessLevel = 'public' | 'visitor_registration' | 'unknown';
 export type PlaceKind = 'hawker_centre' | 'food_court' | 'restaurant' | 'cafe' | 'mall' | 'canteen';
@@ -30,45 +31,6 @@ export interface SeedPlace {
   /** NEA's serial_no for this hawker centre in the data.gov.sg closure dataset; null for other kinds. */
   neaSerialNo: string | null;
   sourceUrl: string;
-}
-
-/** Minimal CSV parser handling quoted fields with embedded commas. */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        field += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ',') {
-      row.push(field);
-      field = '';
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field);
-      field = '';
-      if (row.length > 1 || row[0] !== '') rows.push(row);
-      row = [];
-    } else {
-      field += ch;
-    }
-  }
-  row.push(field);
-  if (row.length > 1 || row[0] !== '') rows.push(row);
-  return rows;
 }
 
 function num(v: string): number | null {
@@ -139,5 +101,5 @@ function parseSeedPlaces(text: string): SeedPlace[] {
   });
 }
 
-// All 104 researched places (vD list), parsed straight from the CSV so no row is retyped.
+// All 104 researched places (vE list), parsed straight from the CSV so no row is retyped.
 export const SEED_PLACES: SeedPlace[] = parseSeedPlaces(csvRaw);
