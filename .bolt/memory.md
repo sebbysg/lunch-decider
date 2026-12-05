@@ -21,7 +21,7 @@
 
 ## Decisions, constraints & rationale
 
-- **Place data**: `src/lib/lunch-decider-seed-places_vF_20261205.csv`, bundled at build time with `?raw` so rows load exactly as researched. New versions get the next letter and date (vG_YYYYMMDD); never edit rows by retyping them into code
+- **Place data**: `src/lib/lunch-decider-seed-places_vG_20261205.csv`, bundled at build time with `?raw` so rows load exactly as researched. New versions get the next letter and date (vH_YYYYMMDD); never edit rows by retyping them into code
 - **Halal filter**: includes `halal` = certified or some_stalls_certified, plus every hawker centre (owner's rule: all hawker centres have halal options). Tags distinguish "Halal-certified", "Some halal-certified stalls" and "Has halal stalls"
 - **Vegetarian filter (relaxed)**: excludes only places marked `none`; unknown places stay eligible
 - **Budget filter**: price band 1 (hawker centres, food courts, canteens, some restaurants and cafes); ignored in I'm rich mode

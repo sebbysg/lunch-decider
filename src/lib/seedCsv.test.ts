@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import csvRaw from '@/lib/lunch-decider-seed-places_vF_20261205.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vG_20261205.csv?raw';
 import { parseCsv } from '@/lib/csv';
 
 // Guards the CSV's shape, so a re-sorted or hand-edited file fails here with a clear message

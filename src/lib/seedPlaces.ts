@@ -1,4 +1,4 @@
-import csvRaw from '@/lib/lunch-decider-seed-places_vF_20261205.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vG_20261205.csv?raw';
 import { parseCsv } from '@/lib/csv';
 
 export type AccessLevel = 'public' | 'visitor_registration' | 'unknown';
@@ -101,5 +101,5 @@ function parseSeedPlaces(text: string): SeedPlace[] {
   });
 }
 
-// All 104 researched places (vF list), parsed straight from the CSV so no row is retyped.
+// All 104 researched places (vG list), parsed straight from the CSV so no row is retyped.
 export const SEED_PLACES: SeedPlace[] = parseSeedPlaces(csvRaw);
