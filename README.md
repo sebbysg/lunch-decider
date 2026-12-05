@@ -78,7 +78,7 @@ src/
     bill.ts               Price calculator maths (whole cents)
     pick.ts               Shared fair random pick; remembers wheel or card on the phone
     logic.test.ts, bill.test.ts, pick.test.ts   Unit tests
-    lunch-decider-seed-places_vE_20261205.csv   The researched place list
+    lunch-decider-seed-places_vF_20261205.csv   The researched place list
 supabase/
   functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
   migrations/             Database schema and permission changes
@@ -92,7 +92,7 @@ All imports inside `src/` use the `@/` alias (`@/lib/filters`), as Bolt's projec
 
 ## Place data
 
-All places come from `src/lib/lunch-decider-seed-places_vE_20261205.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+All places come from `src/lib/lunch-decider-seed-places_vF_20261205.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
 
 Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, status_note, nea_serial_no, source_url`.
 
@@ -107,7 +107,7 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 
 The **Halal options** filter includes `certified`, `some_stalls_certified`, and every `hawker_centre` whatever its `halal` value, because all hawker centres have halal options. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
-To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vF_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
+To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vG_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
 
 ## NEA cleaning closures
 
