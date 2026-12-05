@@ -139,5 +139,5 @@ function parseSeedPlaces(text: string): SeedPlace[] {
   });
 }
 
-// All 98 researched places (vD list), parsed straight from the CSV so no row is retyped.
+// All 104 researched places (vD list), parsed straight from the CSV so no row is retyped.
 export const SEED_PLACES: SeedPlace[] = parseSeedPlaces(csvRaw);
