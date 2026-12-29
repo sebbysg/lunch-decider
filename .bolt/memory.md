@@ -23,7 +23,7 @@
 
 - **Place data**: `src/lib/lunch-decider-seed-places_vG_20261205.csv`, bundled at build time with `?raw` so rows load exactly as researched. New versions get the next letter and date (vH_YYYYMMDD); never edit rows by retyping them into code
 - **Halal filter**: includes `halal` = certified or some_stalls_certified, plus every hawker centre (owner's rule: all hawker centres have halal options). Tags distinguish "Halal-certified", "Some halal-certified stalls" and "Has halal stalls"
-- **Vegetarian filter (relaxed)**: excludes only places marked `none`; unknown places stay eligible
+- **Vegetarian filter**: includes only `vegetarian_only` and `has_vegetarian`; `unknown` places are left out until checked
 - **Budget filter**: price band 1 (hawker centres, food courts, canteens, some restaurants and cafes); ignored in I'm rich mode
 - **NEA closures**: matched to hawker centres by `nea_serial_no`, never by name. Synced daily by the `nea-sync` edge function (pg_cron, secrets in Supabase Vault). Spin waits until closures load
 - **Price calculator**: 10% service charge, then 9% GST on price plus service charge (IRAS). Unticking service charge also unticks GST, because menu prices then already include any GST

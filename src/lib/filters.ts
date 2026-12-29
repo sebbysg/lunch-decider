@@ -26,6 +26,11 @@ export function hasHalalOption(place: SeedPlace): boolean {
   return place.halal === 'certified' || place.halal === 'some_stalls_certified' || place.kind === 'hawker_centre';
 }
 
+/** Passes the "Vegetarian options" filter: only places recorded as having vegetarian food. */
+export function hasVegetarianOption(place: SeedPlace): boolean {
+  return place.vegetarian === 'vegetarian_only' || place.vegetarian === 'has_vegetarian';
+}
+
 export function quickestMinutes(place: SeedPlace): number | null {
   const times = [place.walkMin, place.mrtMin, place.busMin, place.driveMin].filter((t): t is number => t !== null);
   return times.length ? Math.min(...times) : null;
@@ -37,7 +42,7 @@ export function applyCriteria(places: SeedPlace[], c: Criteria, mode: WheelMode)
     if (mode === 'rich' && p.kind !== 'restaurant') return false;
     if (mode === 'lunch' && p.kind === 'cafe') return false;
     if (c.halal && !hasHalalOption(p)) return false;
-    if (c.vegetarian && p.vegetarian === 'none') return false;
+    if (c.vegetarian && !hasVegetarianOption(p)) return false;
     if (c.budget && mode !== 'rich' && p.priceBand !== 1) return false;
     if (c.distance === 'walk10' && (p.walkMin === null || p.walkMin > 10)) return false;
     if (c.distance === 'ride20') {

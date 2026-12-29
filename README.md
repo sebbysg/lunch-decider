@@ -7,7 +7,7 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
 - **Three wheels**: **Lunch** spins every cooked-food place; **Coffee** spins only cafes and bakeries; **I'm rich** spins only restaurants, ignores the budget filter, and switches the page to a gold-and-diamond theme.
 - **Filters** (set by one person for the group):
   - Halal options: halal-certified places, food courts with certified stalls, and all hawker centres
-  - Vegetarian options (excludes only places known to have no vegetarian food)
+  - Vegetarian options (only places recorded as having vegetarian food; unchecked places are left out)
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
 - **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The wheel waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
@@ -105,6 +105,8 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 | `vegetarian` | `vegetarian_only`, `has_vegetarian`, `unknown`, `none` |
 | `halal` | `certified`, `some_stalls_certified`, `some_stalls_unverified`, `no`, `unknown` |
 | `nea_serial_no` | NEA's `serial_no` from the data.gov.sg closure dataset. Required for every `hawker_centre` row (a unit test checks this); blank for other kinds |
+
+The **Vegetarian options** filter includes only `vegetarian_only` and `has_vegetarian`. To add a place to it, confirm the place has vegetarian food and change `unknown` in the next CSV version.
 
 The **Halal options** filter includes `certified`, `some_stalls_certified`, and every `hawker_centre` whatever its `halal` value, because all hawker centres have halal options. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
