@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import csvRaw from '@/lib/lunch-decider-seed-places_vG_20261205.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vH_20261230.csv?raw';
 import { parseCsv } from '@/lib/csv';
+import { parseOpenDays } from '@/lib/openDays';
 
 // Guards the CSV's shape, so a re-sorted or hand-edited file fails here with a clear message
 // instead of stopping the app from loading.
 const HEADER = [
   'id', 'name', 'zone', 'kind', 'address', 'cuisine', 'price_band', 'access', 'vegetarian',
-  'halal_note', 'halal', 'walk_min', 'mrt_min', 'bus_min', 'drive_min', 'status_note',
+  'halal_note', 'halal', 'walk_min', 'mrt_min', 'bus_min', 'drive_min', 'open_days', 'status_note',
   'nea_serial_no', 'source_url',
 ];
 
@@ -22,8 +23,14 @@ describe('seed CSV format', () => {
     expect(extra, 'a header row appears below line 1').toHaveLength(0);
   });
 
-  it('gives every row exactly 18 fields', () => {
+  it('gives every row exactly 19 fields', () => {
     const bad = rows.slice(1).filter((r) => r.length !== HEADER.length).map((r) => `${r[0]} (${r.length} fields)`);
+    expect(bad).toEqual([]);
+  });
+
+  it('has readable open days, or a blank for places nobody has checked', () => {
+    const col = HEADER.indexOf('open_days');
+    const bad = rows.slice(1).filter((r) => r[col] !== '' && parseOpenDays(r[col]) === null).map((r) => `${r[0]} (${r[col]})`);
     expect(bad).toEqual([]);
   });
 

@@ -11,6 +11,7 @@ A mobile-first web app that settles "where shall we eat?" for a lunch group arou
   - Budget-friendly (hawker and food-court prices)
   - Distance: walk ≤ 10 min, ride ≤ 20 min, or anywhere
 - **NEA cleaning closures**: hawker centres closed for NEA cleaning are left off the wheel on those days, using the official schedule from data.gov.sg. The result card shows a hawker centre's next cleaning date if there is one. The wheel waits until the schedule has loaded, and the page warns if the schedule hasn't been refreshed in 14 days.
+- **Closed days**: places known to be closed on today's weekday are left off, and the page says how many. If nobody has checked a place's opening days, it stays in and the result card says so.
 - **Wheel or scratch card**: pick by spinning the wheel or scratching a card (silver, or gold in I'm rich mode). Both pick fairly from the same filtered list; the card's place is chosen when it's dealt and revealed by scratching about half the panel or pressing Reveal. Changing a filter, mode or closure data deals a fresh card. The phone remembers the last choice.
 - **Tap the wheel to spin**: the wheel itself is the button ("Tap to spin" in the middle), so nobody has to scroll to find one. Once it stops, the pick shows in the middle of the wheel with a "Spin again?" button below. A confetti burst marks every pick, from the wheel or the scratch card.
 - **Price calculator** (calculator button in the header): type a menu price to see the 10% service charge, 9% GST (charged on price plus service charge, as in IRAS's worked example) and the total. Unticking service charge also unticks GST, because places without service charge must already include any GST in their menu prices; either box can still be changed by hand. Accepts a comma as the decimal point (`18,90`) for phones set to such locales.
@@ -78,10 +79,11 @@ src/
     seedPlaces.ts         Parses the place list CSV at build time
     filters.ts            Filter rules (halal, vegetarian, budget, distance)
     neaClosures.ts        Loads closures from Supabase and matches them to places
+    openDays.ts           Reads opening days and leaves out places closed today
     bill.ts               Price calculator maths (whole cents)
     pick.ts               Shared fair random pick; remembers wheel or card on the phone
-    logic.test.ts, bill.test.ts, pick.test.ts   Unit tests
-    lunch-decider-seed-places_vG_20261205.csv   The researched place list
+    *.test.ts             Unit tests
+    lunch-decider-seed-places_vH_20261230.csv   The researched place list
 supabase/
   functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
   migrations/             Database schema and permission changes
@@ -95,9 +97,9 @@ All imports inside `src/` use the `@/` alias (`@/lib/filters`), as Bolt's projec
 
 ## Place data
 
-All places come from `src/lib/lunch-decider-seed-places_vG_20261205.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+All places come from `src/lib/lunch-decider-seed-places_vH_20261230.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
 
-Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, status_note, nea_serial_no, source_url`.
+Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, open_days, status_note, nea_serial_no, source_url`.
 
 | Column | Allowed values |
 | --- | --- |
@@ -106,13 +108,14 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 | `access` | `public`, `visitor_registration`, `unknown` |
 | `vegetarian` | `vegetarian_only`, `has_vegetarian`, `unknown`, `none` |
 | `halal` | `certified`, `some_stalls_certified`, `some_stalls_unverified`, `no`, `unknown` |
+| `open_days` | `Daily`, or a range such as `Mon-Sat`. Ranges can run past the weekend, so closed on Tuesdays is `Wed-Mon`. Blank means nobody has checked |
 | `nea_serial_no` | NEA's `serial_no` from the data.gov.sg closure dataset. Required for every `hawker_centre` row (a unit test checks this); blank for other kinds |
 
 The **Vegetarian options** filter includes only `vegetarian_only` and `has_vegetarian`. To add a place to it, confirm the place has vegetarian food and change `unknown` in the next CSV version.
 
 The **Halal options** filter includes `certified`, `some_stalls_certified`, and every `hawker_centre` whatever its `halal` value, because all hawker centres have halal options. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
-To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vH_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
+To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vI_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
 
 ## NEA cleaning closures
 
@@ -155,6 +158,7 @@ Those legacy objects are not created by any migration in this repository. Each s
 
 - Halal status of restaurants, cafes and canteens is from desk research. Check before you go.
 - If NEA adds or renumbers a hawker centre, `nea_serial_no` in the CSV must be updated by hand.
+- Closed days work by weekday only: public holidays and opening times within a day aren't covered.
 - Opening hours and details change. Check before you go.
 
 ## Privacy
