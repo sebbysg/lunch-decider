@@ -4,6 +4,7 @@ import { SEED_PLACES } from '@/lib/seedPlaces';
 import { applyCriteria, defaultCriteria, type Criteria, type WheelMode } from '@/lib/filters';
 import { useNeaClosures, closureForPlace, formatDateRange, isScheduleStale, nextCleaning, sgToday } from '@/lib/neaClosures';
 import type { SeedPlace } from '@/lib/seedPlaces';
+import { isOpenOn } from '@/lib/openDays';
 import Wheel from '@/components/Wheel';
 import CriteriaSheet from '@/components/CriteriaSheet';
 import ResultCard from '@/components/ResultCard';
@@ -69,6 +70,7 @@ export default function App() {
       `${rich ? "Today's indulgence" : "Today's pick"}: ${place.name}.`,
       [place.cuisine, place.zone].filter(Boolean).join(', ') + '.',
       place.walkMin !== null ? `About ${place.walkMin} minutes' walk.` : '',
+      place.openDays ? '' : 'Opening days not checked.',
       cleaning ? `NEA cleaning ${cleaning.start_date === cleaning.end_date ? 'on' : 'from'} ${formatDateRange(cleaning.start_date, cleaning.end_date)}.` : '',
     ];
     setAnnouncement('');
@@ -86,10 +88,12 @@ export default function App() {
     setResult(null);
   }
 
+  const matching = useMemo(() => applyCriteria(SEED_PLACES, criteria, mode), [criteria, mode]);
   const options = useMemo(
-    () => applyCriteria(SEED_PLACES, criteria, mode).filter((p) => !closureForPlace(p, closures, today)),
-    [criteria, mode, closures, today]
+    () => matching.filter((p) => isOpenOn(p, today) && !closureForPlace(p, closures, today)),
+    [matching, closures, today]
   );
+  const closedToday = matching.length - options.length;
 
   return (
     <div className="max-w-md mx-auto px-4 py-8 min-h-screen relative">
@@ -161,6 +165,12 @@ export default function App() {
           />
         )}
       </div>
+
+      {closedToday > 0 && !closuresLoading && (
+        <p className="text-sm text-center text-stone-600 dark:text-stone-400 mt-3">
+          {closedToday === 1 ? '1 place is' : `${closedToday} places are`} left out because {closedToday === 1 ? "it's" : "they're"} closed today.
+        </p>
+      )}
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
@@ -258,8 +268,12 @@ function AboutButton() {
             </p>
           </section>
           <section>
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Cleaning closures</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100">Closed days</h3>
             <p>
+              Places known to be closed on today's weekday are left out. If nobody has checked a place's opening
+              days, it stays in and the result card says so. Public holidays aren't covered.
+            </p>
+            <p className="mt-2">
               Hawker centres closed for NEA cleaning are automatically left off the wheel on those days,
               using the official schedule from data.gov.sg. If a picked hawker has a cleaning date coming
               up, the result card shows it.

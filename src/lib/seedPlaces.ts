@@ -1,5 +1,6 @@
-import csvRaw from '@/lib/lunch-decider-seed-places_vG_20261205.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vH_20261230.csv?raw';
 import { parseCsv } from '@/lib/csv';
+import { parseOpenDays } from '@/lib/openDays';
 
 export type AccessLevel = 'public' | 'visitor_registration' | 'unknown';
 export type PlaceKind = 'hawker_centre' | 'food_court' | 'restaurant' | 'cafe' | 'mall' | 'canteen';
@@ -27,6 +28,8 @@ export interface SeedPlace {
   mrtMin: number | null;
   busMin: number | null;
   driveMin: number | null;
+  /** Weekdays the place opens (0 = Sunday), or null when nobody has checked. */
+  openDays: number[] | null;
   statusNote: string;
   /** NEA's serial_no for this hawker centre in the data.gov.sg closure dataset; null for other kinds. */
   neaSerialNo: string | null;
@@ -65,6 +68,7 @@ function parseSeedPlaces(text: string): SeedPlace[] {
     mrt: col('mrt_min'),
     bus: col('bus_min'),
     drive: col('drive_min'),
+    openDays: col('open_days'),
     note: col('status_note'),
     nea: col('nea_serial_no'),
     url: col('source_url'),
@@ -94,6 +98,7 @@ function parseSeedPlaces(text: string): SeedPlace[] {
       mrtMin: num(r[c.mrt]),
       busMin: num(r[c.bus]),
       driveMin: num(r[c.drive]),
+      openDays: parseOpenDays(r[c.openDays]),
       statusNote: r[c.note].trim(),
       neaSerialNo: r[c.nea].trim() || null,
       sourceUrl: r[c.url].trim(),
@@ -101,5 +106,5 @@ function parseSeedPlaces(text: string): SeedPlace[] {
   });
 }
 
-// All 104 researched places (vG list), parsed straight from the CSV so no row is retyped.
+// All 104 researched places (vH list), parsed straight from the CSV so no row is retyped.
 export const SEED_PLACES: SeedPlace[] = parseSeedPlaces(csvRaw);
