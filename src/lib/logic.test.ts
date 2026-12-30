@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_PLACES, type SeedPlace } from '@/lib/seedPlaces';
-import { applyCriteria, defaultCriteria, hasHalalOption } from '@/lib/filters';
+import { applyCriteria, defaultCriteria, hasHalalOption, hasVegetarianOption } from '@/lib/filters';
 import { closureForPlace, formatDate, formatDateRange, isScheduleStale, nextCleaning, sgToday, type NeaClosure } from '@/lib/neaClosures';
 
 const byId = (id: string): SeedPlace => {
@@ -54,6 +54,34 @@ describe('halal filter', () => {
     const lunch = applyCriteria(SEED_PLACES, { ...defaultCriteria, halal: true }, 'lunch');
     expect(lunch.every(hasHalalOption)).toBe(true);
     expect(lunch.length).toBeGreaterThan(0);
+  });
+});
+
+describe('vegetarian filter', () => {
+  const vegetarian = { ...defaultCriteria, vegetarian: true };
+
+  it('includes only places recorded as having vegetarian food', () => {
+    const place = byId('s003');
+    expect(hasVegetarianOption({ ...place, vegetarian: 'vegetarian_only' })).toBe(true);
+    expect(hasVegetarianOption({ ...place, vegetarian: 'has_vegetarian' })).toBe(true);
+    expect(hasVegetarianOption({ ...place, vegetarian: 'unknown' })).toBe(false);
+    expect(hasVegetarianOption({ ...place, vegetarian: 'none' })).toBe(false);
+  });
+
+  it('narrows every mode but leaves something to pick', () => {
+    for (const mode of ['lunch', 'coffee', 'rich'] as const) {
+      const all = applyCriteria(SEED_PLACES, defaultCriteria, mode);
+      const filtered = applyCriteria(SEED_PLACES, vegetarian, mode);
+      expect(filtered.length, mode).toBeGreaterThan(0);
+      expect(filtered.length, mode).toBeLessThan(all.length);
+      expect(filtered.every(hasVegetarianOption), mode).toBe(true);
+    }
+  });
+
+  it('leaves out places nobody has checked', () => {
+    const ids = applyCriteria(SEED_PLACES, vegetarian, 'lunch').map((p) => p.csvId);
+    expect(ids).toContain('s003'); // vegetarian restaurant
+    expect(ids).not.toContain('s024'); // bak kut teh, vegetarian food unknown
   });
 });
 

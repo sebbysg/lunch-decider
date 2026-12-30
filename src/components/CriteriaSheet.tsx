@@ -37,7 +37,7 @@ export default function CriteriaSheet({
           />
           <Row
             label="Vegetarian options"
-            hint="Only excludes places with no vegetarian food"
+            hint="Only places known to have vegetarian food"
             checked={criteria.vegetarian}
             onToggle={() => onChange({ ...criteria, vegetarian: !criteria.vegetarian })}
           />
