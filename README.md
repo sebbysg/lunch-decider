@@ -85,7 +85,7 @@ src/
     *.test.ts             Unit tests
     lunch-decider-seed-places_vH_20261230.csv   The researched place list
 supabase/
-  functions/nea-sync/     Edge function that refreshes the closure table (merge.ts and keys.ts hold the testable parts)
+  functions/nea-sync/     Edge function that refreshes the closure table (schedule.ts, merge.ts and keys.ts hold the testable parts)
   migrations/             Database schema and permission changes
 public/
   favicon.svg, icons/     Browser and home-screen icons
@@ -119,7 +119,7 @@ To update the list, add a new file that follows the versioning pattern (next let
 
 ## NEA cleaning closures
 
-1. The `nea-sync` edge function downloads the data.gov.sg CSV, turns each quarterly cleaning window and "other works" window into a row, upserts the rows into `public.nea_closures`, and deletes rows that are no longer published.
+1. The `nea-sync` edge function downloads the data.gov.sg CSV, turns each quarterly cleaning window and "other works" window into a row, upserts the rows into `public.nea_closures`, and deletes rows that are no longer published. If the file has missing columns, mostly unreadable dates, or under half the centres already stored, the sync stops with an error and keeps the old schedule. After 14 days without a good sync, the page warns people.
 2. The browser reads `nea_closures` through the Supabase REST API using the publishable key (or the old anon key), which has read-only access.
 3. On the client, hawker centres are matched to NEA entries by `nea_serial_no`, never by name, so neighbouring blocks such as Redhill Lane Blk 79 and Blk 85 can't be confused.
 4. If a centre's quarterly cleaning and "other works" closure start on the same day, the sync merges them into one row so the upsert doesn't fail.

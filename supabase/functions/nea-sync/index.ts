@@ -1,5 +1,5 @@
 import { adminKey, isAuthorised, readServerKeys } from "./keys.ts";
-import { mergeSameStart, type ClosureRow } from "./merge.ts";
+import { readSchedule, refuseIfShrunk } from "./schedule.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,21 +9,6 @@ const corsHeaders = {
 
 const DATASET_ID = "d_bda4baa634dd1cc7a6c7cad5f19e2d68";
 const API_BASE = "https://api-open.data.gov.sg/v1/public/api/datasets";
-
-function parseDate(v: unknown): string | null {
-  if (typeof v !== "string" || !v.trim()) return null;
-  const t = v.trim();
-  if (t.toUpperCase() === "TBC" || t.toUpperCase() === "NA") return null;
-  // Dataset dates are DD/MM/YYYY.
-  const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) {
-    const [, d, mo, y] = m;
-    return `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
-  }
-  const d = new Date(t);
-  if (isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -65,78 +50,15 @@ Deno.serve(async (req: Request) => {
     if (!fileRes.ok) throw new Error(`dataset download failed (${fileRes.status})`);
     const csvText = await fileRes.text();
 
-    // Minimal CSV parsing with quoted-field support.
-    function parseCsv(text: string): string[][] {
-      const rows: string[][] = [];
-      let row: string[] = [];
-      let field = "";
-      let inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        if (inQuotes) {
-          if (ch === '"') {
-            if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
-          } else field += ch;
-        } else if (ch === '"') inQuotes = true;
-        else if (ch === ",") { row.push(field); field = ""; }
-        else if (ch === "\n" || ch === "\r") {
-          if (ch === "\r" && text[i + 1] === "\n") i++;
-          row.push(field); field = "";
-          if (row.length > 1 || row[0] !== "") rows.push(row);
-          row = [];
-        } else field += ch;
-      }
-      row.push(field);
-      if (row.length > 1 || row[0] !== "") rows.push(row);
-      return rows;
-    }
-
-    const rows = parseCsv(csvText);
-    if (rows.length < 2) throw new Error("dataset empty");
-    const header = rows[0].map((h) => h.trim());
-    const col = (n: string) => header.indexOf(n);
-    const c = {
-      serial: col("serial_no"),
-      name: col("name"),
-      q: [1, 2, 3, 4].map((q) => ({
-        start: col(`q${q}_cleaningstartdate`),
-        end: col(`q${q}_cleaningenddate`),
-        remarks: col(`remarks_q${q}`),
-      })),
-      otherStart: col("other_works_startdate"),
-      otherEnd: col("other_works_enddate"),
-      otherRemarks: col("remarks_other_works"),
-    };
-    if (c.serial < 0 || c.name < 0) {
-      throw new Error(`unexpected dataset columns: ${header.join(", ")}`);
-    }
-
-    const allWindows: ClosureRow[] = [];
-    for (const r of rows.slice(1)) {
-      const serial = (r[c.serial] ?? "").trim();
-      const name = (r[c.name] ?? "").trim();
-      if (!serial || !name) continue;
-      const windows = [
-        ...c.q.map((q) => ({
-          start: parseDate(r[q.start]),
-          end: parseDate(r[q.end]),
-          remarks: (r[q.remarks] ?? "").trim(),
-        })),
-        {
-          start: parseDate(r[c.otherStart]),
-          end: parseDate(r[c.otherEnd]),
-          remarks: (r[c.otherRemarks] ?? "").trim(),
-        },
-      ];
-      for (const w of windows) {
-        if (w.start && w.end && w.start <= w.end) {
-          allWindows.push({ serial_no: serial, name, start_date: w.start, end_date: w.end, remarks: w.remarks });
-        }
-      }
-    }
-
-    const closures = mergeSameStart(allWindows);
+    // Stops here, before anything is written, if the file doesn't look like a real schedule.
+    const { closures, centres } = readSchedule(csvText);
     const syncedAt = new Date().toISOString();
+
+    const { data: existing, error: readErr } = await supabase
+      .from("nea_closures")
+      .select("id, serial_no, start_date");
+    if (readErr) throw readErr;
+    refuseIfShrunk(centres, new Set((existing ?? []).map((e: { serial_no: string }) => e.serial_no)).size);
 
     const { error: upsertErr } = await supabase
       .from("nea_closures")
@@ -148,10 +70,6 @@ Deno.serve(async (req: Request) => {
 
     // Drop rows no longer present in the published file.
     const keep = new Set(closures.map((c) => `${c.serial_no}|${c.start_date}`));
-    const { data: existing, error: readErr } = await supabase
-      .from("nea_closures")
-      .select("id, serial_no, start_date");
-    if (readErr) throw readErr;
     const stale = (existing ?? [])
       .filter((e: { id: string; serial_no: string; start_date: string }) => !keep.has(`${e.serial_no}|${e.start_date}`))
       .map((e: { id: string }) => e.id);
