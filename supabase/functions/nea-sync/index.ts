@@ -1,3 +1,4 @@
+import { adminKey, isAuthorised, readServerKeys } from "./keys.ts";
 import { mergeSameStart, type ClosureRow } from "./merge.ts";
 
 const corsHeaders = {
@@ -24,14 +25,6 @@ function parseDate(v: unknown): string | null {
   return d.toISOString().slice(0, 10);
 }
 
-/** Constant-time-ish comparison so the check does not leak the key byte by byte. */
-function secretsMatch(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -44,11 +37,10 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // This endpoint rewrites the whole closure table with the service role, so only
-  // a caller holding the service-role key (scheduled job / operator) may run it.
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const presented = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-  if (!serviceKey || !presented || !secretsMatch(presented, serviceKey)) {
+  // This endpoint rewrites the whole closure table with full database access, so only
+  // a caller holding a server key (scheduled job / operator) may run it.
+  const keys = readServerKeys((name) => Deno.env.get(name));
+  if (!isAuthorised(req.headers, keys)) {
     return new Response(JSON.stringify({ error: "Not authorized." }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -59,7 +51,7 @@ Deno.serve(async (req: Request) => {
     const { createClient } = await import("npm:@supabase/supabase-js@2.57.4");
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      serviceKey
+      adminKey(keys)
     );
 
     // data.gov.sg poll-download: first call returns a temp URL, then we fetch it.

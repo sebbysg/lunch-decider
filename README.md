@@ -41,10 +41,10 @@ Create a `.env` file in the project root (it is git-ignored):
 
 ```bash
 VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<your-anon-key>
+VITE_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
 ```
 
-The app still runs without these values. The closure lookup fails and the app shows a notice that the cleaning schedule is unavailable.
+A project still on the old keys can set `VITE_SUPABASE_ANON_KEY` instead. The app still runs without these values. The closure lookup fails and the app shows a notice that the cleaning schedule is unavailable.
 
 ```bash
 npm run dev
@@ -85,7 +85,7 @@ src/
     *.test.ts             Unit tests
     lunch-decider-seed-places_vH_20261230.csv   The researched place list
 supabase/
-  functions/nea-sync/     Edge function that refreshes the closure table (merge.ts holds the testable merge step)
+  functions/nea-sync/     Edge function that refreshes the closure table (merge.ts and keys.ts hold the testable parts)
   migrations/             Database schema and permission changes
 public/
   favicon.svg, icons/     Browser and home-screen icons
@@ -120,15 +120,15 @@ To update the list, add a new file that follows the versioning pattern (next let
 ## NEA cleaning closures
 
 1. The `nea-sync` edge function downloads the data.gov.sg CSV, turns each quarterly cleaning window and "other works" window into a row, upserts the rows into `public.nea_closures`, and deletes rows that are no longer published.
-2. The browser reads `nea_closures` through the Supabase REST API using the anon key, which has read-only access.
+2. The browser reads `nea_closures` through the Supabase REST API using the publishable key (or the old anon key), which has read-only access.
 3. On the client, hawker centres are matched to NEA entries by `nea_serial_no`, never by name, so neighbouring blocks such as Redhill Lane Blk 79 and Blk 85 can't be confused.
 4. If a centre's quarterly cleaning and "other works" closure start on the same day, the sync merges them into one row so the upsert doesn't fail.
 
-The function only runs for a caller that presents the service-role key:
+The function only runs for a caller that presents a secret key:
 
 ```bash
 curl -X POST "https://<your-project-ref>.supabase.co/functions/v1/nea-sync" \
-  -H "Authorization: Bearer <service-role-key>"
+  -H "apikey: <secret-key>"
 ```
 
 Deploy it with the Supabase CLI:
@@ -139,20 +139,33 @@ supabase functions deploy nea-sync
 
 ### Scheduling
 
-Migration `20261202090000_schedule_nea_sync.sql` schedules `nea-sync` daily at 02:17 Singapore time using pg_cron and pg_net. It reads the project URL and service-role key from Supabase Vault. Create these once in the SQL editor:
+Migration `20261202090000_schedule_nea_sync.sql` schedules `nea-sync` daily at 02:17 Singapore time using pg_cron and pg_net, and `20261230090000_nea_sync_new_secret_key.sql` lets it use a new secret key. The job reads the project URL and key from Supabase Vault. Create these once in the SQL editor:
 
 ```sql
 select vault.create_secret('https://<your-project-ref>.supabase.co', 'project_url');
-select vault.create_secret('<service-role-key>', 'nea_sync_service_key');
+select vault.create_secret('<secret-key>', 'nea_sync_secret_key');
 ```
 
 If you already set up a dashboard job for `nea-sync`, delete it so the sync doesn't run twice.
+
+### Moving from the old Supabase keys
+
+Supabase is [deprecating the `anon` and `service_role` keys in early 2027](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys). The app, the sync function and the daily job accept both kinds, so nothing breaks while you switch. Do the steps in this order:
+
+1. In the Supabase dashboard, open **Settings > API Keys** and create a publishable key and a secret key if there are none.
+2. Where the app is built, set `VITE_SUPABASE_PUBLISHABLE_KEY` to the publishable key and publish the app again.
+3. Deploy the function: `supabase functions deploy nea-sync`.
+4. In the SQL editor, run `20261230090000_nea_sync_new_secret_key.sql`, then `select vault.create_secret('<secret-key>', 'nea_sync_secret_key');`.
+5. Call the function with the `curl` command above. A reply with `"ok":true` means the secret key works. The next morning, `select max(synced_at) from public.nea_closures;` should show a time just after 02:17 Singapore time.
+6. Check that the live app shows no "Cleaning-schedule unavailable" notice, then deactivate the old keys in **Settings > API Keys**. You can turn them back on if something was missed.
+
+Never put the secret key in a `VITE_` variable, because those are visible to anyone who opens the app.
 
 ## Database
 
 The migrations create `nea_closures` with row-level security and a public read-only policy. They also revoke browser access to tables and functions left over from an earlier groups-based design.
 
-Those legacy objects are not created by any migration in this repository. Each statement that touches them first checks the object exists, so the migrations apply cleanly to a fresh database as well as to the existing project. `20261202090000_schedule_nea_sync.sql` needs Supabase's `pg_cron`, `pg_net` and Vault.
+Those legacy objects are not created by any migration in this repository. Each statement that touches them first checks the object exists, so the migrations apply cleanly to a fresh database as well as to the existing project. `20261202090000_schedule_nea_sync.sql` and `20261230090000_nea_sync_new_secret_key.sql` need Supabase's `pg_cron`, `pg_net` and Vault.
 
 ## Known limitations
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SeedPlace } from '@/lib/seedPlaces';
+import { supabaseHeaders } from '@/lib/supabaseHeaders';
 
 export interface NeaClosure {
   serial_no: string;
@@ -53,12 +54,9 @@ export function useNeaClosures(): NeaClosuresState {
     (async () => {
       try {
         const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/nea_closures?select=serial_no,name,start_date,end_date,remarks,synced_at&end_date=gte.${sgToday()}`;
-        const res = await fetch(url, {
-          headers: {
-            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          },
-        });
+        // The new publishable key if there is one, otherwise the old anon key.
+        const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+        const res = await fetch(url, { headers: supabaseHeaders(key) });
         if (!res.ok) throw new Error(`closure fetch failed (${res.status})`);
         const data = await res.json();
         if (!Array.isArray(data)) throw new Error('unexpected closure response');

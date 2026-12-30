@@ -29,6 +29,7 @@
 - **NEA closures**: matched to hawker centres by `nea_serial_no`, never by name. Synced daily by the `nea-sync` edge function (pg_cron, secrets in Supabase Vault). Spin waits until closures load
 - **Price calculator**: 10% service charge, then 9% GST on price plus service charge (IRAS). Unticking service charge also unticks GST, because menu prices then already include any GST
 - **Database**: only `nea_closures` is used (read-only for anon). Legacy group tables/functions remain but are closed to browser roles; do not reintroduce them
+- **Supabase keys**: the code accepts the new publishable/secret keys and the old anon/service-role keys. New keys go in the `apikey` header only. Never put a secret key in a `VITE_` variable
 - **Imports**: use the `@/` alias for all src imports
 - **Checks**: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` must pass after changes
 
