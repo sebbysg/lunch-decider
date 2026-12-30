@@ -19,8 +19,8 @@ const closure = (serial_no: string, start_date: string, end_date: string, name =
 });
 
 describe('seed data', () => {
-  it('loads all 104 places', () => {
-    expect(SEED_PLACES).toHaveLength(104);
+  it('loads all 108 places', () => {
+    expect(SEED_PLACES).toHaveLength(108);
   });
 
   it('gives every hawker centre a unique NEA serial number', () => {

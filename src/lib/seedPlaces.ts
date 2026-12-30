@@ -1,4 +1,4 @@
-import csvRaw from '@/lib/lunch-decider-seed-places_vH_20261230.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vI_20261230.csv?raw';
 import { parseCsv } from '@/lib/csv';
 import { parseOpenDays } from '@/lib/openDays';
 
@@ -34,6 +34,8 @@ export interface SeedPlace {
   /** NEA's serial_no for this hawker centre in the data.gov.sg closure dataset; null for other kinds. */
   neaSerialNo: string | null;
   sourceUrl: string;
+  /** A food blog's review of this place, or null. The app links to it and never copies from it. */
+  reviewUrl: string | null;
 }
 
 function num(v: string): number | null {
@@ -72,6 +74,7 @@ function parseSeedPlaces(text: string): SeedPlace[] {
     note: col('status_note'),
     nea: col('nea_serial_no'),
     url: col('source_url'),
+    review: col('review_url'),
   };
   const missing = Object.entries(c).filter(([, i]) => i < 0).map(([k]) => k);
   if (missing.length) throw new Error(`Seed CSV is missing columns: ${missing.join(', ')}`);
@@ -102,9 +105,10 @@ function parseSeedPlaces(text: string): SeedPlace[] {
       statusNote: r[c.note].trim(),
       neaSerialNo: r[c.nea].trim() || null,
       sourceUrl: r[c.url].trim(),
+      reviewUrl: r[c.review].trim() || null,
     };
   });
 }
 
-// All 104 researched places (vH list), parsed straight from the CSV so no row is retyped.
+// All 108 researched places (vI list), parsed straight from the CSV so no row is retyped.
 export const SEED_PLACES: SeedPlace[] = parseSeedPlaces(csvRaw);
