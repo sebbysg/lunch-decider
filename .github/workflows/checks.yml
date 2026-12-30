@@ -1,0 +1,43 @@
+# Runs on every pull request and on main, so a broken change (such as a mis-sorted places CSV)
+# shows a failed check before it is merged.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests, types, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Each check runs even if an earlier one failed, so one run shows every problem.
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Type check
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build

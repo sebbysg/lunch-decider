@@ -60,6 +60,8 @@ npm run dev
 | `npm run lint` | ESLint over the project |
 | `npm test` | Unit tests (Vitest) for filters, closure matching and the sync merge step |
 
+GitHub runs the tests, type check, lint and build on every pull request and on `main` (`.github/workflows/checks.yml`). A red cross on a pull request means one of them failed, so fix it before merging.
+
 ## Project structure
 
 ```
