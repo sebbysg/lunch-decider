@@ -53,6 +53,11 @@ export default function ResultCard({
       <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full mt-4">
         Open in Google Maps
       </a>
+      {place.reviewUrl && (
+        <a href={place.reviewUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full mt-2">
+          Read the review on {new URL(place.reviewUrl).hostname.replace(/^www\./, '')}
+        </a>
+      )}
     </div>
   );
 }

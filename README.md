@@ -83,7 +83,7 @@ src/
     bill.ts               Price calculator maths (whole cents)
     pick.ts               Shared fair random pick; remembers wheel or card on the phone
     *.test.ts             Unit tests
-    lunch-decider-seed-places_vH_20261230.csv   The researched place list
+    lunch-decider-seed-places_vI_20261230.csv   The researched place list
 supabase/
   functions/nea-sync/     Edge function that refreshes the closure table (schedule.ts, merge.ts and keys.ts hold the testable parts)
   migrations/             Database schema and permission changes
@@ -97,9 +97,9 @@ All imports inside `src/` use the `@/` alias (`@/lib/filters`), as Bolt's projec
 
 ## Place data
 
-All places come from `src/lib/lunch-decider-seed-places_vH_20261230.csv` (104 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
+All places come from `src/lib/lunch-decider-seed-places_vI_20261230.csv` (108 places). The CSV is bundled at build time with Vite's `?raw` import, so every row loads exactly as researched.
 
-Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, open_days, status_note, nea_serial_no, source_url`.
+Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian, halal_note, halal, walk_min, mrt_min, bus_min, drive_min, open_days, status_note, nea_serial_no, source_url, review_url`.
 
 | Column | Allowed values |
 | --- | --- |
@@ -110,12 +110,15 @@ Columns: `id, name, zone, kind, address, cuisine, price_band, access, vegetarian
 | `halal` | `certified`, `some_stalls_certified`, `some_stalls_unverified`, `no`, `unknown` |
 | `open_days` | `Daily`, or a range such as `Mon-Sat`. Ranges can run past the weekend, so closed on Tuesdays is `Wed-Mon`. Blank means nobody has checked |
 | `nea_serial_no` | NEA's `serial_no` from the data.gov.sg closure dataset. Required for every `hawker_centre` row (a unit test checks this); blank for other kinds |
+| `review_url` | An `https://` link to a food blog's review, shown on the result card as "Read the review on ...". Blank if there is none |
+
+Places found through food blogs are added only after a person approves them. Store facts and the link, in your own words: never the blog's text, photos or ratings.
 
 The **Vegetarian options** filter includes only `vegetarian_only` and `has_vegetarian`. To add a place to it, confirm the place has vegetarian food and change `unknown` in the next CSV version.
 
 The **Halal options** filter includes `certified`, `some_stalls_certified`, and every `hawker_centre` whatever its `halal` value, because all hawker centres have halal options. `halal_note` is kept as the free-text research note; the app reads only `halal`.
 
-To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vI_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
+To update the list, add a new file that follows the versioning pattern (next letter and the date, e.g. `..._vJ_YYYYMMDD.csv`) and change the import in `src/lib/seedPlaces.ts`.
 
 ## NEA cleaning closures
 

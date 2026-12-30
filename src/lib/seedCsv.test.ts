@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import csvRaw from '@/lib/lunch-decider-seed-places_vH_20261230.csv?raw';
+import csvRaw from '@/lib/lunch-decider-seed-places_vI_20261230.csv?raw';
 import { parseCsv } from '@/lib/csv';
 import { parseOpenDays } from '@/lib/openDays';
 
@@ -8,7 +8,7 @@ import { parseOpenDays } from '@/lib/openDays';
 const HEADER = [
   'id', 'name', 'zone', 'kind', 'address', 'cuisine', 'price_band', 'access', 'vegetarian',
   'halal_note', 'halal', 'walk_min', 'mrt_min', 'bus_min', 'drive_min', 'open_days', 'status_note',
-  'nea_serial_no', 'source_url',
+  'nea_serial_no', 'source_url', 'review_url',
 ];
 
 const rows = parseCsv(csvRaw);
@@ -23,7 +23,7 @@ describe('seed CSV format', () => {
     expect(extra, 'a header row appears below line 1').toHaveLength(0);
   });
 
-  it('gives every row exactly 19 fields', () => {
+  it('gives every row exactly 20 fields', () => {
     const bad = rows.slice(1).filter((r) => r.length !== HEADER.length).map((r) => `${r[0]} (${r.length} fields)`);
     expect(bad).toEqual([]);
   });
@@ -31,6 +31,12 @@ describe('seed CSV format', () => {
   it('has readable open days, or a blank for places nobody has checked', () => {
     const col = HEADER.indexOf('open_days');
     const bad = rows.slice(1).filter((r) => r[col] !== '' && parseOpenDays(r[col]) === null).map((r) => `${r[0]} (${r[col]})`);
+    expect(bad).toEqual([]);
+  });
+
+  it('has an https review link, or a blank', () => {
+    const col = HEADER.indexOf('review_url');
+    const bad = rows.slice(1).filter((r) => r[col] !== '' && !/^https:\/\/[^/\s]+\/\S*$/.test(r[col])).map((r) => `${r[0]} (${r[col]})`);
     expect(bad).toEqual([]);
   });
 
