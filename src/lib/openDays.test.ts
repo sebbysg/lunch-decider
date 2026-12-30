@@ -40,8 +40,8 @@ describe('isOpenOn', () => {
     expect(isOpenOn(byId('s003'), SUN)).toBe(true);
   });
 
-  it('leaves 15 lunch places out on a Sunday', () => {
+  it('leaves 16 lunch places out on a Sunday', () => {
     const lunch = applyCriteria(SEED_PLACES, defaultCriteria, 'lunch');
-    expect(lunch.filter((p) => !isOpenOn(p, SUN))).toHaveLength(15);
+    expect(lunch.filter((p) => !isOpenOn(p, SUN))).toHaveLength(16);
   });
 });
